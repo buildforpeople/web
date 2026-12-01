@@ -1267,10 +1267,11 @@
   .dx-site .sv-l.rect { fill: #f2c14e; font-weight: 700; }
   .dx-site .sv-foot { fill: rgba(242,193,78,.22); stroke: #f2c14e; stroke-width: .16; stroke-linejoin: round; }
   .dx-site .sv-foot-r rect { fill: rgba(242,193,78,.4); }
+  .dx-site .sv-foot2 { fill: none; stroke: #f2c14e; stroke-width: .14; stroke-dasharray: .5 .35; opacity: .9; }
   .dx-site .sv-l.n { fill: var(--ink); font-weight: 700; }
   .dx-site-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 6px 0 2px; }
   .dx-site-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 5px; vertical-align: -2px; }
-  .dx-site-legend .lg-b { background: #5fb38a; opacity: .7; } .dx-site-legend .lg-r { background: #8a8f98; opacity: .5; } .dx-site-legend .lg-x { background: rgba(242,193,78,.3); border: 1.5px solid #f2c14e; }
+  .dx-site-legend .lg-b { background: #5fb38a; opacity: .7; } .dx-site-legend .lg-r { background: #8a8f98; opacity: .5; } .dx-site-legend .lg-x { background: rgba(242,193,78,.3); border: 1.5px solid #f2c14e; } .dx-site-legend .lg-x2 { border: 1.5px dashed #f2c14e; }
   .dx-pr-i { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer; }
   .dx-pr-i input { margin-top: 3px; flex: none; }
   .dx-pr-i > span { display: flex; flex-direction: column; gap: 2px; }
@@ -1305,7 +1306,7 @@
 <body>
 
 
-<script>const APP_VER = '1.4', APP_DATE = '2026.11.28';
+<script>const APP_VER = '1.6', APP_DATE = '2026.12.02';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -2806,12 +2807,12 @@ async function siOfferSheet() {
   const pick = new Set();
   let g = SI_ORDER.find(x => SB.items.some(o => o.group === x)) || SI_ORDER[0];
   const draw = () => {
-    const its = SB.items.filter(o => o.group === g && o.state !== '단종');
+    const its = SB.items.filter(o => o.group === g && o.state !== '단종' && o.hcOnly !== 'Y');
     const parts = (SB.groups[g] || []).filter(p => its.some(o => o.part === p));
     body.innerHTML = `
       <div class="card"><div class="cr-sub" style="margin-bottom:8px">후보로 보내면 건축주가 포털에서 고릅니다. 기본 사양은 처음부터 선택된 상태로 들어갑니다.</div>
-        <button class="btn ghost" type="button" id="soBase">기본 사양 전체 넣기 (${SB.items.filter(o => o.base === 'Y' && o.state !== '단종' && !have.has(o.id)).length}건)</button></div>
-      <div class="filters">${SI_ORDER.filter(x => SB.items.some(o => o.group === x)).map(x => `<button class="chip" data-sg="${esc(x)}" aria-pressed="${x === g}">${esc(x)}<b>${SB.items.filter(o => o.group === x && o.state !== '단종').length}</b></button>`).join('')}</div>
+        <button class="btn ghost" type="button" id="soBase">기본 사양 전체 넣기 (${SB.items.filter(o => o.base === 'Y' && o.state !== '단종' && o.hcOnly !== 'Y' && !have.has(o.id)).length}건)</button></div>
+      <div class="filters">${SI_ORDER.filter(x => SB.items.some(o => o.group === x)).map(x => `<button class="chip" data-sg="${esc(x)}" aria-pressed="${x === g}">${esc(x)}<b>${SB.items.filter(o => o.group === x && o.state !== '단종' && o.hcOnly !== 'Y').length}</b></button>`).join('')}</div>
       ${parts.map(p => `<div class="card"><h4>${esc(p)}</h4>${its.filter(o => o.part === p).map(o => `
         <label class="sp-row ${have.has(o.id) ? 'done' : ''}"><input type="checkbox" data-mid="${esc(o.id)}" ${have.has(o.id) ? 'disabled checked' : pick.has(o.id) ? 'checked' : ''}>
           <span class="sp-thumb" data-mid="${esc(o.id)}" data-pid="${esc((o.photos[0] || {}).id || '')}"></span>
@@ -2828,7 +2829,7 @@ async function siOfferSheet() {
     });
     $('soGo').onclick = e => send([...pick], '후보')(e);
     $('soFinal').onclick = e => send([...pick], '확정')(e);
-    $('soBase').onclick = e => send(SB.items.filter(o => o.base === 'Y' && o.state !== '단종' && !have.has(o.id)).map(o => o.id), '건축주 선택')(e);
+    $('soBase').onclick = e => send(SB.items.filter(o => o.base === 'Y' && o.state !== '단종' && o.hcOnly !== 'Y' && !have.has(o.id)).map(o => o.id), '건축주 선택')(e);
   };
   draw();
 }
@@ -2855,12 +2856,12 @@ async function siPrint() {
   w.document.close();
 }
 
-const SB = { loaded: false, items: [], groups: {}, units: [], states: [], canEdit: false, group: '전체', part: '', q: '' };
+const SB = { loaded: false, items: [], groups: {}, units: [], states: [], hcCats: [], canEdit: false, group: '전체', part: '', q: '' };
 async function sbLoad(force) {
   if (SB.loaded && !force) return;
   const b = { action: 'sb_list' };
   const d = force ? await acFetch(b, acKey(b)) : await api(b);
-  Object.assign(SB, { loaded: true, items: d.items, groups: d.groups, units: d.units, states: d.states, canEdit: d.canEdit });
+  Object.assign(SB, { loaded: true, items: d.items, groups: d.groups, units: d.units, states: d.states, hcCats: d.hcCats || [], canEdit: d.canEdit });
 }
 const SB_URL = {};
 async function sbPhotoUrl(id, fid, thumb) {
@@ -2883,27 +2884,30 @@ async function renderSpecTab() {
   const groups = Object.keys(SB.groups);
   const q = SB.q.trim().toLowerCase();
   const hit = o => !q || [o.part, o.item, o.maker, o.spec, o.note, o.loc].join(' ').toLowerCase().includes(q);
-  let list = SB.items.filter(o => (SB.group === '전체' || o.group === SB.group) && hit(o));
-  const parts = SB.group === '전체' ? [] : (SB.groups[SB.group] || []);
+  let list = SB.items.filter(o => (SB.group === '전체' || o.group === SB.group || (SB.group === '고객' && o.hc)) && hit(o));
+  const parts = SB.group === '전체' || SB.group === '고객' ? [] : (SB.groups[SB.group] || []);
   if (SB.part && parts.includes(SB.part)) list = list.filter(o => o.part === SB.part);
-  const keys = []; list.forEach(o => { const k = o.group + '|' + o.part; if (!keys.includes(k)) keys.push(k); });
-  keys.sort((a, b) => { const [ga, pa] = a.split('|'), [gb, pb] = b.split('|'); return groups.indexOf(ga) - groups.indexOf(gb) || (SB.groups[ga] || []).indexOf(pa) - (SB.groups[gb] || []).indexOf(pb); });
-  const noPrice = SB.items.filter(o => o.price === '' && o.state !== '단종').length;
+  const hcMode = SB.group === '고객';
+  const hcN = SB.items.filter(o => o.hc && o.state !== '단종').length, hcLb = id => (SB.hcCats.find(c => c.id === id) || {}).label || id, hcSec = id => { const c = SB.hcCats.find(x => x.id === id) || {}; return c.photoOnly ? c.group : (c.label || id); };
+  const keys = []; list.forEach(o => { const k = hcMode ? '고객 페이지|' + hcSec(o.hc) : o.group + '|' + o.part; if (!keys.includes(k)) keys.push(k); });
+  if (hcMode) { const ord = SB.hcCats.map(c => c.photoOnly ? c.group : c.label).filter((x, i, a) => a.indexOf(x) === i); keys.sort((a, b) => ord.indexOf(a.split('|')[1]) - ord.indexOf(b.split('|')[1])); } else keys.sort((a, b) => { const [ga, pa] = a.split('|'), [gb, pb] = b.split('|'); return groups.indexOf(ga) - groups.indexOf(gb) || (SB.groups[ga] || []).indexOf(pa) - (SB.groups[gb] || []).indexOf(pb); });
+  const noPrice = SB.items.filter(o => o.price === '' && o.state !== '단종' && o.hcOnly !== 'Y').length;
   const noBase = groups.reduce((t, g) => t + (SB.groups[g] || []).filter(p => SB.items.some(o => o.group === g && o.part === p) && !SB.items.some(o => o.group === g && o.part === p && o.base === 'Y')).length, 0);
   m.innerHTML = `
     <div class="cr-bar"><h2>회사 스펙북 <span class="cr-sub" style="font-weight:500">품목 ${SB.items.length} · 단종 ${SB.items.filter(o => o.state === '단종').length}</span></h2>
-      ${SB.canEdit ? '<label class="btn ghost" for="sbImp" style="cursor:pointer">가져오기</label><input type="file" id="sbImp" accept=".json" hidden><button class="btn" type="button" id="sbNew">+ 품목 추가</button>' : ''}</div>
-    ${SB.canEdit && (noPrice || noBase) ? `<div class="notice" style="margin-bottom:12px">${noPrice ? `소비자가가 없는 품목 ${noPrice}개 — 건축주 화면에는 '금액 상담'으로 보입니다. ` : ''}${noBase ? `기본 사양이 지정되지 않은 항목 ${noBase}개 — 추가 금액 계산에 기본 사양이 필요합니다.` : ''}</div>` : ''}
+      ${SB.canEdit ? `<button class="btn ghost" type="button" id="sbHc" aria-pressed="${SB.group === '고객'}">고객 페이지 자재 <b>${hcN}</b></button>` : ''}${SB.canEdit ? '<label class="btn ghost" for="sbImp" style="cursor:pointer">가져오기</label><input type="file" id="sbImp" accept=".json" hidden><button class="btn" type="button" id="sbNew">+ 품목 추가</button>' : ''}</div>
+    ${SB.canEdit && SB.group === '고객' ? `<div class="notice" style="margin-bottom:12px">'우리 집 구성하기' 고객 페이지에 보이는 자재입니다. 품목을 눌러 사진 교체·이름·추가 금액을 고치고, 안 쓰는 자재는 단종이나 삭제하세요. 바뀐 내용은 10분 안에 고객 페이지에 반영됩니다.${!hcN && S.me.role === 'admin' ? ' <button class="btn" type="button" id="sbHcSeed" style="margin-left:6px">현재 고객 페이지 자재 21개 불러오기</button>' : ''}</div>` : ''}
+    ${SB.canEdit && (noPrice || noBase) && SB.group !== '고객' ? `<div class="notice" style="margin-bottom:12px">${noPrice ? `소비자가가 없는 품목 ${noPrice}개 — 건축주 화면에는 '금액 상담'으로 보입니다. ` : ''}${noBase ? `기본 사양이 지정되지 않은 항목 ${noBase}개 — 추가 금액 계산에 기본 사양이 필요합니다.` : ''}</div>` : ''}
     <div class="f"><input type="text" id="sbQ" placeholder="검색 (예: 노바마루, 수전, 화이트)" value="${esc(SB.q)}"></div>
     <div class="filters">${['전체', ...groups].map(g => { const n = g === '전체' ? SB.items.length : SB.items.filter(o => o.group === g).length; return (n || g === '전체' || g === SB.group) ? `<button class="chip" data-g="${esc(g)}" aria-pressed="${SB.group === g}">${esc(g)}<b>${n}</b></button>` : ''; }).join('')}</div>
     ${parts.length ? `<div class="filters">${['', ...parts].map(p => `<button class="chip" data-p="${esc(p)}" aria-pressed="${SB.part === p}">${esc(p || '전체 항목')}<b>${p ? SB.items.filter(o => o.group === SB.group && o.part === p).length : SB.items.filter(o => o.group === SB.group).length}</b></button>`).join('')}</div>` : ''}
-    ${keys.length ? keys.map(k => { const [g, p] = k.split('|'); const its = list.filter(o => o.group === g && o.part === p); return `
+    ${keys.length ? keys.map(k => { const [g, p] = k.split('|'); const its = hcMode ? list.filter(o => hcSec(o.hc) === p).sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999)) : list.filter(o => o.group === g && o.part === p); return `
       <section class="panel" style="margin-bottom:12px"><div class="ds-phase">${esc(g)} · ${esc(p)} <span class="cr-sub">${its.length}</span></div>
         <div class="sp-grid">${its.map(o => `<button type="button" class="sp-card ${o.state === '단종' ? 'off' : ''}" data-sb="${esc(o.id)}">
           <span class="sp-img" data-mid="${esc(o.id)}" data-pid="${esc((o.photos[0] || {}).id || '')}">${o.photos.length ? '' : '<i>사진 없음</i>'}</span>
-          <span class="sp-tags">${o.base === 'Y' ? '<span class="st si-st 확정">기본 사양</span>' : ''}${o.state === '단종' ? '<span class="sp-tag warn">단종</span>' : ''}${String(o.loc || '').split(/\n/).map(x => x.trim()).filter(Boolean).slice(0, 2).map(l => `<span class="sp-tag">${esc(l)}</span>`).join('')}</span>
+          <span class="sp-tags">${o.base === 'Y' ? '<span class="st si-st 확정">기본 사양</span>' : ''}${o.hc ? `<span class="sp-tag">고객 페이지 · ${esc(hcLb(o.hc))}${o.hcBase === 'Y' ? ' 기본' : ''}</span>` : ''}${o.state === '단종' ? '<span class="sp-tag warn">단종</span>' : ''}${String(o.loc || '').split(/\n/).map(x => x.trim()).filter(Boolean).slice(0, 2).map(l => `<span class="sp-tag">${esc(l)}</span>`).join('')}</span>
           <span class="cr-id">${esc(o.item || o.part)}${o.maker ? ' · ' + esc(o.maker) : ''}</span>
-          <b class="sp-name">${esc(String(o.spec || '').split('\n').slice(0, 3).join('\n'))}</b>
+          <b class="sp-name">${esc(hcMode && o.hcName ? o.hcName : String(o.spec || '').split('\n').slice(0, 3).join('\n'))}</b>
           ${o.note ? `<span class="sp-spec">${esc(o.note)}</span>` : ''}
           <span class="sp-money ${o.price === '' ? 'muted' : ''}">${o.price === '' ? '소비자가 미입력' : esc(spWon(Number(o.price))) + ' / ' + esc(o.unit)}</span></button>`).join('')}</div></section>`; }).join('') : `<section class="panel empty"><h3>품목이 없습니다</h3>${SB.canEdit ? '[+ 품목 추가] 또는 [가져오기]로 스펙북을 채우세요.' : ''}</section>`}`;
   m.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { SB.group = b.dataset.g; SB.part = ''; renderSpecTab(); });
@@ -2912,12 +2916,19 @@ async function renderSpecTab() {
   m.querySelectorAll('.sp-img[data-pid]').forEach(im => { if (im.dataset.pid) sbPhotoUrl(im.dataset.mid, im.dataset.pid, true).then(u => im.style.backgroundImage = `url("${u}")`).catch(() => {}); });
   $('sbQ').oninput = () => { SB.q = $('sbQ').value; clearTimeout(SB.t); SB.t = setTimeout(() => { renderSpecTab(); const i = $('sbQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250); };
   if ($('sbNew')) $('sbNew').onclick = () => sbForm(null);
+  if ($('sbHc')) $('sbHc').onclick = () => { SB.group = SB.group === '고객' ? '전체' : '고객'; SB.part = ''; renderSpecTab(); };
+  if ($('sbHcSeed')) $('sbHcSeed').onclick = e => submitting(e.target, async () => {
+    const d = await api({ action: 'sb_hc_seed' }); await sbLoad(true); renderSpecTab(); toast(`${d.made}개를 불러왔습니다${d.skip ? ` (이미 있는 ${d.skip}개 제외)` : ''}`);
+  });
   if ($('sbImp')) $('sbImp').onchange = e => sbImport(e.target);
 }
 
 function sbForm(o) {
   const ro = !SB.canEdit;
-  const g0 = o ? o.group : (SB.group !== '전체' ? SB.group : SI_ORDER[0]);
+  const g0 = o ? o.group : (SB.group !== '전체' && SB.group !== '고객' ? SB.group : SI_ORDER[0]);
+  const hc0 = o ? o.hc || '' : (SB.group === '고객' ? (SB.hcCats[0] || {}).id || '' : '');
+  const hcHint = id => (SB.hcCats.find(c => c.id === id) || {}).hint || '';
+  const isSlot = id => !!(SB.hcCats.find(c => c.id === id) || {}).photoOnly;
   const body = openSheet(o ? esc(o.item || o.part) : '품목 추가', o ? `${esc(o.group)} · ${esc(o.part)}` : '회사 스펙북', `
     ${o && o.photos.length ? `<div class="card sp-photo"><button type="button" class="sp-big" aria-label="사진 크게 보기"></button>${o.photos.length > 1 ? `<div class="thumbs">${o.photos.map((p, i) => `<button type="button" class="thumb" data-p="${esc(p.id)}" data-i="${i}"></button>`).join('')}</div>` : ''}</div>` : ''}
     <div class="card">
@@ -2934,6 +2945,17 @@ function sbForm(o) {
       <div class="f" style="margin-top:10px"><span class="lb">상태</span>${segHtml('bs', SB.states, o ? o.state : '판매중')}</div>
       ${o ? `<div class="cr-sub">수정 ${esc(o.by)} · ${esc(o.updatedAt)}</div>` : ''}
     </div>
+    <div class="card"><h4>고객 페이지 (우리 집 구성하기)</h4>
+      <div class="f"><label>보일 곳</label><select id="bHc" ${ro ? 'disabled' : ''}><option value="">안 보임</option>${[...new Set(SB.hcCats.map(c => c.group || ''))].map(g => `<optgroup label="${esc(g)}">${SB.hcCats.filter(c => (c.group || '') === g).map(c => `<option value="${esc(c.id)}" ${hc0 === c.id ? 'selected' : ''}>${esc(c.photoOnly ? c.label.split(' · ').pop() : c.label)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <div class="cr-sub" id="bHcPhoto" ${isSlot(hc0) ? '' : 'hidden'}>이 품목의 첫 사진이 고객 페이지의 해당 구조·디테일 사진으로 쓰입니다. 금액·이름은 바뀌지 않습니다.</div>
+      <div id="bHcBox" ${hc0 && !isSlot(hc0) ? '' : 'hidden'}>
+        <div class="f"><label>고객에게 보일 이름</label><input type="text" id="bHcName" value="${esc(o ? o.hcName : '')}" placeholder="비우면 항목명" ${ro ? 'disabled' : ''}></div>
+        <label class="cx-check"><input type="checkbox" id="bHcBase" ${o && o.hcBase === 'Y' ? 'checked' : ''} ${ro ? 'disabled' : ''}> 고객 페이지 기본 선택 (추가 금액의 기준)</label>
+        <div class="f" style="margin-top:8px"><label>기본 대비 추가 금액 <span class="cr-sub" id="bHcUnit">${esc(hcHint(hc0))}</span></label><input type="number" step="0.1" id="bHcRate" value="${esc(o ? o.hcRate : '')}" placeholder="비우면 소비자가 차이로 자동 계산 (싸면 마이너스)" ${ro ? 'disabled' : ''}></div>
+        <label class="cx-check"><input type="checkbox" id="bHcOnly" ${o && o.hcOnly === 'Y' ? 'checked' : ''} ${ro ? 'disabled' : ''}> 고객 페이지 전용 (현장 스펙북 가져오기 목록에는 안 보임)</label>
+        <div class="cr-sub" style="margin-top:6px">고객 페이지에는 첫 번째 사진이 보입니다. 사진을 바꾸려면 아래에서 ×로 빼고 새 사진을 올리세요. 금액은 고객에게 보이지 않습니다.</div>
+      </div>
+    </div>
     ${ro ? '' : `<div class="card"><h4>사진</h4>
       ${o && o.photos.length ? `<div class="thumbs" id="bOld">${o.photos.map(p => `<div class="thumb-wrap"><button type="button" class="thumb" data-p="${esc(p.id)}"></button><button type="button" class="thumb-x" data-rm="${esc(p.id)}">×</button></div>`).join('')}</div>` : ''}
       <div class="f" style="margin-top:10px"><input type="file" id="bPhotos" multiple accept="image/*"></div></div>
@@ -2949,12 +2971,15 @@ function sbForm(o) {
   }
   if (ro) return;
   const removed = [];
+  $('bHc').onchange = () => { $('bHcBox').hidden = !$('bHc').value || isSlot($('bHc').value); $('bHcPhoto').hidden = !isSlot($('bHc').value); $('bHcUnit').textContent = hcHint($('bHc').value); };
   body.querySelectorAll('#bOld [data-rm]').forEach(b => b.onclick = () => { removed.push(b.dataset.rm); b.closest('.thumb-wrap').remove(); });
   $('bClose').onclick = closeSheet;
   $('bSave').onclick = e => submitting(e.target, async () => {
     const d = await api({ action: 'sb_save', id: o ? o.id : '', removePhotos: removed, photos: await readFiles($('bPhotos')),
-      fields: { group: segVal(body, 'bg'), part: $('bPart').value, item: $('bItem').value, loc: $('bLoc').value, maker: $('bMaker').value, spec: $('bSpec').value, note: $('bNote').value, price: $('bPrice').value, unit: $('bUnit').value, base: $('bBase').checked, state: segVal(body, 'bs') } });
+      fields: { group: segVal(body, 'bg'), part: $('bPart').value, item: $('bItem').value, loc: $('bLoc').value, maker: $('bMaker').value, spec: $('bSpec').value, note: $('bNote').value, price: $('bPrice').value, unit: $('bUnit').value, base: $('bBase').checked, state: segVal(body, 'bs'),
+        hc: $('bHc').value, hcName: $('bHcName').value, hcBase: $('bHcBase').checked, hcRate: $('bHcRate').value, hcOnly: $('bHcOnly').checked } });
     if (d.item.base === 'Y') SB.items.forEach(x => { if (x.id !== d.item.id && x.group === d.item.group && x.part === d.item.part) x.base = ''; });
+    if (d.item.hcBase === 'Y') SB.items.forEach(x => { if (x.id !== d.item.id && x.hc === d.item.hc) x.hcBase = ''; });
     const i = SB.items.findIndex(x => x.id === d.item.id); if (i >= 0) SB.items[i] = d.item; else SB.items.push(d.item);
     SI.site = null; closeSheet(); renderSpecTab(); toast('저장했습니다. 진행 중인 현장 후보에도 반영됩니다.');
   });
@@ -5351,7 +5376,10 @@ async function rpOpen(id) {
     <div class="card"><h4>현장 사진 ${(item.photos || []).length}장</h4>
       <div class="thumbs">${(item.photos || []).map(p => `<span class="thumb-wrap${p.tbm ? ' tbm' : ''}"><button type="button" class="thumb" data-photo="${esc(p.id)}" title="${esc(p.tbm ? 'TBM 사진' : p.name)}"></button></span>`).join('')}</div>
     </div>
-    ${canEdit ? `<div class="actions"><button class="btn danger" type="button" id="rpDel">삭제</button><button class="btn" type="button" id="rpEdit">수정</button></div>` : ''}
+    ${canEdit ? `<div class="actions"><button class="btn danger" type="button" id="rpDel">삭제</button>${S.me.role === 'admin' || S.me.role === 'office' ? '<button class="btn ghost" type="button" id="rpMove">다른 현장으로 옮기기</button>' : ''}<button class="btn" type="button" id="rpEdit">수정</button></div>
+    <div class="card" id="rpMoveBox" hidden><h4>다른 현장으로 옮기기</h4><div class="cr-sub" style="margin-bottom:8px">잘못 올린 보고를 사진·인력·자재·장비·댓글까지 통째로 옮깁니다.</div>
+      <div class="f"><select id="rpMoveTo"><option value="">현장 선택</option>${S.sites.filter(x => x.code !== item.siteCode && x.status !== '취소').map(x => `<option value="${esc(x.code)}">${esc(x.code + ' ' + x.name)}</option>`).join('')}</select></div>
+      <div class="actions"><button class="btn" type="button" id="rpMoveGo">옮기기</button></div></div>` : ''}
     <div class="card" id="cmCard">${cmHtml()}</div>`);
 
   cmMount('report', item.id);
@@ -5362,6 +5390,16 @@ async function rpOpen(id) {
     b.onclick = () => lightbox(photoIds, idx, id => rpPhotoUrl(item, id));
   });
   if ($('rpEdit')) $('rpEdit').onclick = () => rpForm(item, item.date);
+  if ($('rpMove')) $('rpMove').onclick = () => { $('rpMoveBox').hidden = !$('rpMoveBox').hidden; };
+  if ($('rpMoveGo')) $('rpMoveGo').onclick = e => {
+    const to = $('rpMoveTo').value, s = S.sites.find(x => x.code === to);
+    if (!to) { toast('옮길 현장을 고르세요'); return; }
+    if (!confirm(`${item.date} 보고를 ${to} ${s ? s.name : ''}(으)로 옮길까요?`)) return;
+    submitting(e.target, async () => {
+      await api({ action: 'rp_move', id: item.id, siteCode: item.siteCode, toSite: to });
+      RP.site = null; OV.site = null; closeSheet(); await rpLoad(S.siteCode); renderSiteTab(); toast(`${to}(으)로 옮겼습니다`);
+    });
+  };
   if ($('rpDel')) $('rpDel').onclick = e => {
     if (!confirm(`${item.date} 보고를 삭제할까요? 사진도 함께 지워집니다.`)) return;
     submitting(e.target, async () => {
@@ -6366,27 +6404,45 @@ function dxSoonView(el, k) {
   el.innerHTML = `<section class="panel empty"><h3>${esc(dxLabel(k))} · 2단계에서 만듭니다</h3>${esc(DX_SOON[k] || '')}</section>`;
 }
 function dxLawView(el, s) {
-  const L = DX.d.law, r = L && L.result;
+  const L = DX.d.law, r = L && L.result, ed = DX.d.canEdit;
   let kp = '';
   if (r) {
-    const z = r.zones[0] || null, area = (r.land && r.land.area) || (r.site && r.site.area) || 0;
-    const bcr = z ? (z.bcr != null ? z.bcr : z.lawBcr) : null, far = z ? (z.far != null ? z.far : z.lawFar) : null;
+    const ef = dxLawEff(r), z = ef.z, area = (r.land && r.land.area) || (r.site && r.site.area) || 0, bcr = ef.bcr, far = ef.far;
     const py = a => (a * 121 / 400).toFixed(1);
     const card = (l, v, sub) => `<div class="panel ov-card"><span class="cr-sub">${l}</span><b>${v}</b><span class="cr-sub">${sub}</span></div>`;
+    const bSub = ef.manual && ef.manual.bcr != null ? `직접 입력 · 자동 조회 ${ef.base}%` : (z ? (z.bcr != null ? '조례' : '법정 상한') + ' · ' + esc(z.zone) : '') + (ef.relax ? `<br><span style="color:var(--amber)">${esc(ef.relax.name)} 완화 시 최대 ${ef.relax.bcr}%</span>` : '');
+    const fSub = ef.manual && ef.manual.far != null ? `직접 입력 · 자동 조회 ${ef.baseFar}%` : (z ? (z.far != null ? '조례' : '법정 상한') + ' · 법정 ' + z.lawFar + '%' : '');
     kp = `<div class="ov-cards dx-kpis">
-      ${card('건폐율', bcr != null ? bcr + '%' : '—', z ? (z.bcr != null ? '조례' : '법정 상한') + ' · ' + esc(z.zone) : '')}
-      ${card('용적률', far != null ? far + '%' : '—', z ? (z.far != null ? '조례' : '법정 상한') + ' · 법정 ' + z.lawFar + '%' : '')}
-      ${card('최대 건축면적', bcr != null && area ? Math.floor(area * bcr / 100).toLocaleString() + '㎡' : '—', bcr != null && area ? py(area * bcr / 100) + '평 · 이격은 아래 그림' : '')}
+      ${card('건폐율', bcr != null ? bcr + '%' : '—', bSub)}
+      ${card('용적률', far != null ? far + '%' : '—', fSub)}
+      ${card('최대 건축면적', bcr != null && area ? Math.floor(area * bcr / 100).toLocaleString() + '㎡' : '—', bcr != null && area ? py(area * bcr / 100) + '평 · 이격은 아래 그림' + (ef.relax && !ef.manual ? `<br><span style="color:var(--amber)">완화 시 ${Math.floor(area * ef.relax.bcr / 100).toLocaleString()}㎡</span>` : '') : '')}
       ${card('최대 연면적', far != null && area ? Math.floor(area * far / 100).toLocaleString() + '㎡' : '—', area ? '대지 ' + area.toLocaleString() + '㎡ (' + py(area) + '평) 기준' : '')}
-    </div>${r.zones.length > 1 ? '<div class="hint" style="margin:-4px 0 10px">용도지역이 둘 이상입니다. 위 숫자는 첫 번째 용도지역 기준이니 아래 표를 확인하세요.</div>' : ''}`;
+    </div>
+    ${ef.relax && !ef.manual ? `<div class="notice" style="margin:-2px 0 10px">${esc(ef.relax.name)}입니다. ${esc(ef.relax.why)}. 실제 비율은 고시된 계획·인센티브 조건(도로 확보·기부채납 등)에 따라 다르니, 허가·고시로 확인한 값을 아래에 넣어 주세요.</div>` : ''}
+    ${r.zones.length > 1 ? '<div class="hint" style="margin:-4px 0 10px">용도지역이 둘 이상입니다. 위 숫자는 첫 번째 용도지역 기준이니 아래 표를 확인하세요.</div>' : ''}
+    ${ed ? `<section class="panel" style="padding:12px 16px;margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center">
+      <b style="font-size:13.5px">허가·고시 기준 값</b>
+      <label class="cr-sub">건폐율 <input type="number" id="lmB" step="0.1" style="width:72px" value="${ef.manual && ef.manual.bcr != null ? ef.manual.bcr : ''}" placeholder="${ef.base != null ? ef.base : ''}"> %</label>
+      <label class="cr-sub">용적률 <input type="number" id="lmF" step="0.1" style="width:72px" value="${ef.manual && ef.manual.far != null ? ef.manual.far : ''}" placeholder="${ef.baseFar != null ? ef.baseFar : ''}"> %</label>
+      <input type="text" id="lmN" style="flex:1 1 200px;min-width:0" value="${esc(ef.manual ? ef.manual.note || '' : '')}" placeholder="근거 (예: 대부동 성장관리계획 도로확보 인센티브, 허가도면)">
+      <button class="btn ghost sm" type="button" id="lmSave">저장</button>${ef.manual ? '<button class="linkish" type="button" id="lmClear">자동 값으로</button>' : ''}</div>
+      <div class="hint" style="margin-top:6px">${ef.manual ? `${esc(ef.manual.by)} · ${esc(ef.manual.at)} 입력. 숫자 카드와 1층 범위 그림이 이 값을 씁니다.` : '비워 두면 자동 조회 값을 씁니다. 넣으면 숫자 카드와 1층 범위 그림이 이 값을 따릅니다.'}</div></section>` : ''}`;
   }
   el.innerHTML = kp + dxLawHtml(s);
   const note = $('lwNote'); if (note) note.remove();
+  const redraw = () => { if (DX.sub === '사업성·규모' && $('dxBody')) { dxLawView($('dxBody'), s); dxTreeDraw(); } };
   if ($('lwRun')) $('lwRun').onclick = e => submitting(e.target, async () => {
     e.target.textContent = '조회 중... (30초~1분)';
     const res = await api({ action: 'dx_law', siteCode: s.code, address: $('lwAddr').value });
-    DX.d.law = res.law; toast('법규 검토를 마쳤습니다');
-    if (DX.sub === '사업성·규모' && $('dxBody')) { dxLawView($('dxBody'), s); dxTreeDraw(); }
+    DX.d.law = res.law; toast('법규 검토를 마쳤습니다'); redraw();
+  });
+  if ($('lmSave')) $('lmSave').onclick = e => submitting(e.target, async () => {
+    const res = await api({ action: 'dx_law_set', siteCode: s.code, bcr: $('lmB').value, far: $('lmF').value, note: $('lmN').value });
+    DX.d.law = res.law; toast($('lmB').value || $('lmF').value ? '허가·고시 기준 값을 저장했습니다' : '자동 값으로 돌렸습니다'); redraw();
+  });
+  if ($('lmClear')) $('lmClear').onclick = e => submitting(e.target, async () => {
+    const res = await api({ action: 'dx_law_set', siteCode: s.code, bcr: '', far: '', note: '' });
+    DX.d.law = res.law; toast('자동 값으로 돌렸습니다'); redraw();
   });
 }
 function dxBimView(el, s) {
@@ -6686,7 +6742,7 @@ function dxFootprint(st, target) {
   if (convex) { const P = clip(t); return P.length ? { poly: P, area: Math.abs(dxPolyArea(P)), inset: t, full } : null; }
   const r = raster(t); return r.area ? { runs: r.runs, step, area: r.area, inset: t, full } : null;
 }
-function dxSiteSvg(st, foot) {
+function dxSiteSvg(st, foot, foot2) {
   const [x0, y0, x1, y1] = st.bbox, pad = 6, W = x1 - x0 + pad * 2, H = y1 - y0 + pad * 2;
   const fs = Math.max(0.9, Math.min(W, H) / 26);
   const X = x => (x - x0 + pad).toFixed(2), Y = y => (y1 - y + pad).toFixed(2);
@@ -6704,6 +6760,7 @@ function dxSiteSvg(st, foot) {
     ${st.roads.map(r => `<path d="${path(r)}" class="sv-road"/>`).join('')}
     <g class="sv-build">${st.runs.map(r => `<rect x="${X(r[1])}" y="${Y(r[0] + st.step)}" width="${(r[2] - r[1]).toFixed(2)}" height="${(st.step + 0.03).toFixed(2)}"/>`).join('')}</g>
     <path d="${path(st.ring)}" class="sv-lot"/>
+    ${foot2 && foot2.poly ? `<path d="${path(foot2.poly)}" class="sv-foot2"/>` : ''}
     ${foot && foot.poly ? `<path d="${path(foot.poly)}" class="sv-foot"/><text x="${X(fc[0])}" y="${Y(fc[1])}" class="sv-l rect">${Math.round(foot.area)}㎡</text>` : ''}
     ${foot && foot.runs ? `<g class="sv-foot-r">${foot.runs.map(r => `<rect x="${X(r[1])}" y="${Y(r[0] + foot.step)}" width="${(r[2] - r[1]).toFixed(2)}" height="${(foot.step + 0.03).toFixed(2)}"/>`).join('')}</g>` : ''}
     ${st.edges.map(lab).join('')}
@@ -6712,23 +6769,40 @@ function dxSiteSvg(st, foot) {
       <text x="${(Math.cos(th) * (al + 1.1)).toFixed(2)}" y="${(-Math.sin(th) * (al + 1.1) + 0.4).toFixed(2)}" class="sv-l n">N</text></g>
   </svg>`;
 }
+const DX_RELAX = [
+  [/성장관리/, /자연녹지|생산녹지|보전녹지|생산관리|보전관리|농림/, 30, '성장관리계획구역', '성장관리계획에서 정한 비율까지 (국토계획법 시행령 제84조)'],
+  [/성장관리/, /계획관리/, 50, '성장관리계획구역', '성장관리계획에서 정한 비율까지 (국토계획법 시행령 제84조)'],
+  [/자연취락지구/, /녹지|관리|농림|자연환경/, 60, '자연취락지구', '조례로 정하는 비율까지 (국토계획법 시행령 제84조)']
+];
+function dxLawEff(r) {
+  const z = (r && r.zones || [])[0] || null, m = r && r.manual;
+  const base = z ? (z.bcr != null ? z.bcr : z.lawBcr) : null, baseFar = z ? (z.far != null ? z.far : z.lawFar) : null;
+  const names = (r && r.uses || []).map(u => u.name).join(' ');
+  const rx = z ? DX_RELAX.find(([a, b]) => a.test(names) && b.test(z.zone)) : null;
+  const relax = rx && base != null && rx[2] > base ? { bcr: rx[2], name: rx[3], why: rx[4] } : null;
+  return { z, base, baseFar, relax, manual: m && (m.bcr != null || m.far != null) ? m : null,
+    bcr: m && m.bcr != null ? m.bcr : base, far: m && m.far != null ? m.far : baseFar };
+}
 function dxSiteHtml(r) {
   const st = r.site; if (!st) return '';
-  const z = r.zones[0], bcr = z ? (z.bcr != null ? z.bcr : z.lawBcr) : null;
+  const ef = dxLawEff(r), bcr = ef.bcr;
   const lotA = r.land && r.land.area ? r.land.area : st.area;
   const byBcr = bcr != null ? lotA * bcr / 100 : null;
   const real = byBcr != null ? Math.min(byBcr, st.buildable) : st.buildable;
   const py = a => (a * 121 / 400).toFixed(1);
   let foot = null; try { foot = dxFootprint(st, byBcr != null && byBcr < st.buildable ? byBcr : 0); } catch (e) {}
+  let foot2 = null;
+  if (ef.relax && !ef.manual) { const t2 = lotA * ef.relax.bcr / 100; try { foot2 = t2 < st.buildable ? dxFootprint(st, t2) : dxFootprint(st, 0); } catch (e) {} }
   return `<h5 style="margin:12px 0 4px">대지 모양과 건축 가능 영역</h5>
-    <div class="dx-site-wrap">${dxSiteSvg(st, foot)}</div>
-    <div class="dx-site-legend"><span><i class="lg-b"></i>건축 가능 영역</span><span><i class="lg-r"></i>도로</span>${foot ? `<span><i class="lg-x"></i>${foot.inset > 0.05 ? '건폐율 한도 1층 범위 (대지 모양을 따라 안쪽으로)' : '건축 가능 외곽선'}</span>` : ''}</div>
+    <div class="dx-site-wrap">${dxSiteSvg(st, foot, foot2)}</div>
+    <div class="dx-site-legend"><span><i class="lg-b"></i>건축 가능 영역</span><span><i class="lg-r"></i>도로</span>${foot ? `<span><i class="lg-x"></i>${foot.inset > 0.05 ? `건폐율 ${bcr}% 1층 범위${ef.manual ? ' (직접 입력)' : ''}` : '건축 가능 외곽선'}</span>` : ''}${foot2 ? `<span><i class="lg-x2"></i>${esc(ef.relax.name)} 완화 시 최대 ${ef.relax.bcr}%</span>` : ''}</div>
     <div class="dx-limit">
       <span>대지 ${lotA.toLocaleString()}㎡ (${py(lotA)}평)${r.land && r.land.area && Math.abs(r.land.area - st.area) > 3 ? ` <span class="cr-sub">도면상 ${st.area}㎡</span>` : ''}</span>
       <span>이격 후 건축 가능 ${st.buildable.toLocaleString()}㎡ (${py(st.buildable)}평)</span>
       ${byBcr != null ? `<span>건폐율 ${bcr}% 상한 ${Math.floor(byBcr).toLocaleString()}㎡</span>` : ''}
       <span class="${real < (byBcr || 0) ? 'warn' : ''}">실제 1층 최대 약 <b>${Math.floor(real).toLocaleString()}㎡ (${py(real)}평)</b>${byBcr != null ? (real < byBcr ? ' · 이격이 더 좁음' : ' · 건폐율이 한도') : ''}</span>
       ${foot && foot.inset > 0.05 ? `<span>1층 범위 예시 ${Math.round(foot.area)}㎡ · 이격선에서 ${foot.inset.toFixed(1)}m 안쪽</span>` : ''}
+      ${foot2 ? `<span class="warn">${esc(ef.relax.name)} 완화 시 1층 최대 약 <b>${Math.floor(Math.min(lotA * ef.relax.bcr / 100, st.buildable)).toLocaleString()}㎡ (${py(Math.min(lotA * ef.relax.bcr / 100, st.buildable))}평)</b></span>` : ''}
     </div>
     <div class="hint">${st.edges.filter(e => e.why.length).map(e => `${e.kind === 'road' ? '도로' : '인접대지'} ${e.len}m 변: ${e.why.join(', ')}`).join(' · ')}</div>
     <div class="hint">${st.notes.map(esc).join('<br>')}</div>`;
@@ -8825,7 +8899,7 @@ function cxRenderList() {
   $('main').innerHTML = `
     <div class="cr-bar cx-top">
       <h2>고객관리</h2>
-      <div class="cx-tabs">${[['today', '오늘 할 일', nToday], ['board', '보드', nOpen], ['sheet', '시트', CX.items.length], ['event', '행사 안내', '']].map(([k, l, n]) => `<button type="button" data-v="${k}" aria-pressed="${CX.view === k}">${l}${n === '' ? '' : `<b>${n}</b>`}</button>`).join('')}</div>
+      <div class="cx-tabs">${[['today', '오늘 할 일', nToday], ['board', '보드', nOpen], ['sheet', '시트', CX.items.length], ['event', '행사 안내', ''], ['bulk', '단체 문자', '']].map(([k, l, n]) => `<button type="button" data-v="${k}" aria-pressed="${CX.view === k}">${l}${n === '' ? '' : `<b>${n}</b>`}</button>`).join('')}</div>
       <input type="text" id="cxQ" class="cx-q" placeholder="이름·연락처·지역 검색" value="${esc(CX.q)}">
       ${S.me.role === 'admin' ? '<button class="btn ghost" id="cxClean" type="button">자료 정리</button><button class="btn ghost" id="cxImport" type="button">메일 확인</button>' : ''}
       <button class="btn" id="cxNew" type="button">+ 고객 등록</button>
@@ -8845,6 +8919,7 @@ function cxRenderList() {
 function cxDrawView() {
   const el = $('cxView'); if (!el) return;
   if (CX.view === 'event') { evRender(el); return; }
+  if (CX.view === 'bulk') { bkRender(el); return; }
   el.innerHTML = CX.view === 'board' ? cxBoardHtml() : CX.view === 'sheet' ? cxSheetHtml() : cxTodayHtml();
   el.querySelectorAll('[data-cx]').forEach(b => b.onclick = e => { if (e.target.closest('[data-q],[data-fu],[data-site],select,input')) return; cxOpen(b.dataset.cx); });
   el.querySelectorAll('[data-fu]').forEach(b => b.onclick = () => cxOpen(b.dataset.fu));
@@ -9075,6 +9150,78 @@ async function evLoad(fresh) {
   const b = { action: 'ev_list' };
   EV.data = fresh ? await acFetch(b, acKey(b)) : await api(b);
   return EV.data;
+}
+const BK = { text: '', ad: true, subject: '사람사는집' };
+async function bkRender(el) {
+  el.innerHTML = '<div class="loading">불러오는 중...</div>';
+  try { await evLoad(); } catch (e) { el.innerHTML = `<section class="panel empty"><h3>불러오지 못했습니다</h3>${esc(e.message)}</section>`; return; }
+  if (CX.view !== 'bulk' || !$('cxView')) return;
+  const D = EV.data, groups = Object.keys(CX6);
+  el.innerHTML = `<section class="panel" style="padding:16px;margin:8px 0 12px">
+      <h4 style="margin:0 0 6px">1. 문자 내용</h4>
+      <div class="f"><span class="lb">종류</span>${segHtml('bkAd', [['1', '광고·홍보'], ['0', '일반 안내']], BK.ad ? '1' : '0')}</div>
+      <div class="dx-lock" id="bkRule"></div>
+      <div class="f"><label>제목 (장문일 때)</label><input type="text" id="bkSub" maxlength="15" value="${esc(BK.subject)}"></div>
+      <div class="f"><textarea id="bkSms" rows="9" placeholder="{이름} 자리에 고객 이름이 들어갑니다">${esc(BK.text)}</textarea><div class="hint" id="bkB"></div></div>
+    </section>
+    <section class="panel" style="padding:16px;margin-bottom:12px">
+      <h4 style="margin:0 0 6px">2. 받는 분</h4>
+      <div class="f"><span class="lb">상담 단계</span><div class="seg" id="bkGroups">${groups.map(g => `<button type="button" data-g="${esc(g)}" aria-pressed="${EV.flt.groups.includes(g)}">${esc(g)}</button>`).join('')}</div></div>
+      <div class="f"><span class="lb">문의 시기</span>${segHtml('bkMonths', [['6', '최근 6개월'], ['12', '최근 1년'], ['24', '최근 2년'], ['0', '전체']], EV.flt.months)}</div>
+      <div id="bkT"><div class="loading">대상을 찾는 중...</div></div>
+    </section>`;
+  const ta = $('bkSms');
+  const msg = name => { let s = ta.value.trim(); if (BK.ad) { if (!/^\(광고\)/.test(s)) s = '(광고) ' + s; if (D.optout && !s.includes(D.optout)) s += '\n무료수신거부 ' + D.optout; } return s.replace(/\{이름\}/g, name || '고객'); };
+  const count = () => {
+    BK.text = ta.value; BK.subject = $('bkSub').value;
+    const b = fuBytes(msg('홍길동'));
+    $('bkB').textContent = `약 ${b}바이트 · ${b > 90 ? '장문(LMS)' : '단문(SMS)'}${BK.ad && !D.optout ? ' · 무료수신거부 번호 미설정' : ''}`;
+    $('bkRule').innerHTML = BK.ad ? '광고 문자: 맨 앞 <b>(광고)</b>와 끝의 <b>무료수신거부 번호</b>가 자동으로 붙고, 밤 9시~아침 8시에는 보내지 않습니다. 문자 수신에 동의한 분께만 보내세요.' : '일반 안내: 일정·서류·공사 안내처럼 홍보가 아닌 내용만 보내세요. 홍보·행사·할인 내용이면 반드시 광고로 고르세요.';
+  };
+  ta.oninput = count; $('bkSub').oninput = count; count();
+  el.querySelectorAll('#bkGroups button').forEach(b => b.onclick = () => {
+    const g = b.dataset.g, on = EV.flt.groups.includes(g);
+    EV.flt.groups = on ? EV.flt.groups.filter(x => x !== g) : EV.flt.groups.concat(g);
+    b.setAttribute('aria-pressed', !on); bkTargets(msg);
+  });
+  bindSegs(el, (n, v) => { if (n === 'bkMonths') { EV.flt.months = v; bkTargets(msg); } if (n === 'bkAd') { BK.ad = v === '1'; count(); } });
+  bkTargets(msg);
+}
+async function bkTargets(msg) {
+  const box = $('bkT'); if (!box) return;
+  const stages = EV.flt.groups.flatMap(g => CX6[g] || []);
+  if (!stages.length) { box.innerHTML = '<div class="hint">상담 단계를 하나 이상 고르세요.</div>'; return; }
+  box.innerHTML = '<div class="loading">대상을 찾는 중...</div>';
+  const d = await api({ action: 'ev_targets', stages, months: EV.flt.months }).catch(x => ({ error: x.message }));
+  if (!$('bkT')) return;
+  if (d.error) { box.innerHTML = `<div class="hint">${esc(d.error)}</div>`; return; }
+  const D = EV.data, ok = x => !x.optOut && !x.bad && !x.dup, items = d.items, can = items.filter(ok);
+  const why = x => x.optOut ? '<span class="st 반려">수신거부</span>' : x.bad ? '<span class="st 반려">번호 확인</span>' : x.dup ? '<span class="st 반려">중복 번호</span>' : '';
+  box.innerHTML = `<div class="cr-bar" style="margin:6px 0"><b>${can.length}명</b><span class="cr-sub">에게 보낼 수 있습니다 (전체 ${items.length}명 중)</span><label class="check" style="margin-left:auto"><input type="checkbox" id="bkAll" checked> <span>모두 선택</span></label></div>
+    <div class="dx-scroll" style="max-height:420px;overflow:auto"><table class="dx-tbl"><thead><tr><th></th><th>이름</th><th>단계</th><th>문의일</th><th>지역</th><th></th></tr></thead><tbody>
+    ${items.map(x => `<tr><td>${ok(x) ? `<input type="checkbox" data-t="${esc(x.id)}" checked>` : ''}</td><td>${esc(x.name)}</td><td>${esc(cx6({ stage: x.stage }))}</td><td>${esc(x.createdAt)}</td><td>${esc(String(x.location || '').slice(0, 18))}</td><td>${why(x)}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${D.canSend ? `<div class="actions" style="justify-content:flex-start;flex-wrap:wrap">${D.smsReady ? '<button class="btn" type="button" id="bkSend">선택한 분께 회사 번호로 보내기</button>' : ''}<button class="btn ghost" type="button" id="bkNums">선택한 번호 복사</button></div>
+      ${D.smsReady ? (D.night && BK.ad ? '<div class="hint">지금은 야간이라 광고 문자는 아침 8시 이후에 나갑니다.</div>' : '') : '<div class="notice" style="margin-top:8px">회사 번호 자동 발송(뿌리오) 설정 전입니다. [선택한 번호 복사]로 번호를 복사해 휴대폰 단체 문자에 붙여넣어 보내세요.</div>'}`
+      : '<div class="hint">단체 문자는 대표·경영·브랜드CX만 보낼 수 있습니다.</div>'}`;
+  const chosen = () => [...box.querySelectorAll('[data-t]:checked')].map(c => c.dataset.t);
+  $('bkAll').onchange = ev => box.querySelectorAll('[data-t]').forEach(c => c.checked = ev.target.checked);
+  if ($('bkNums')) $('bkNums').onclick = async () => {
+    const ids = new Set(chosen()), nums = items.filter(x => ids.has(x.id)).map(x => String(x.phone || '').replace(/[^\d]/g, ''));
+    if (!nums.length) return toast('받는 분을 고르세요.');
+    toast(await fuCopy(nums.join(', ')) ? `${nums.length}개 번호를 복사했습니다` : '복사하지 못했습니다');
+  };
+  if ($('bkSend')) $('bkSend').onclick = ev => {
+    const ids = chosen();
+    if (!ids.length) return toast('받는 분을 고르세요.');
+    if (!$('bkSms').value.trim()) return toast('문자 내용을 입력하세요.');
+    if (!confirm(`${ids.length}명에게 ${BK.ad ? '광고' : '일반 안내'} 문자를 회사 번호로 보낼까요?\n\n미리보기:\n${msg('홍길동').slice(0, 300)}`)) return;
+    submitting(ev.target, async () => {
+      const r = await api({ action: 'ev_bulk', ids, text: $('bkSms').value, ad: BK.ad, subject: $('bkSub').value });
+      toast(`${r.queued}명 발송 대기열에 올렸습니다. 사무실 PC가 ${r.night && BK.ad ? '아침 8시 이후' : '몇 분 안에'} 보냅니다.`);
+      BK.text = ''; CX.loaded = false;
+    });
+  };
 }
 async function evRender(el) {
   el.innerHTML = '<div class="loading">불러오는 중...</div>';
