@@ -1306,7 +1306,7 @@
 <body>
 
 
-<script>const APP_VER = '1.6', APP_DATE = '2026.12.02';
+<script>const APP_VER = '1.7', APP_DATE = '2026.12.02';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -5376,9 +5376,9 @@ async function rpOpen(id) {
     <div class="card"><h4>현장 사진 ${(item.photos || []).length}장</h4>
       <div class="thumbs">${(item.photos || []).map(p => `<span class="thumb-wrap${p.tbm ? ' tbm' : ''}"><button type="button" class="thumb" data-photo="${esc(p.id)}" title="${esc(p.tbm ? 'TBM 사진' : p.name)}"></button></span>`).join('')}</div>
     </div>
-    ${canEdit ? `<div class="actions"><button class="btn danger" type="button" id="rpDel">삭제</button>${S.me.role === 'admin' || S.me.role === 'office' ? '<button class="btn ghost" type="button" id="rpMove">다른 현장으로 옮기기</button>' : ''}<button class="btn" type="button" id="rpEdit">수정</button></div>
+    ${canEdit ? `<div class="actions"><button class="btn danger" type="button" id="rpDel">삭제</button>${rpMoveTargets(item).length ? '<button class="btn ghost" type="button" id="rpMove">다른 현장으로 옮기기</button>' : ''}<button class="btn" type="button" id="rpEdit">수정</button></div>
     <div class="card" id="rpMoveBox" hidden><h4>다른 현장으로 옮기기</h4><div class="cr-sub" style="margin-bottom:8px">잘못 올린 보고를 사진·인력·자재·장비·댓글까지 통째로 옮깁니다.</div>
-      <div class="f"><select id="rpMoveTo"><option value="">현장 선택</option>${S.sites.filter(x => x.code !== item.siteCode && x.status !== '취소').map(x => `<option value="${esc(x.code)}">${esc(x.code + ' ' + x.name)}</option>`).join('')}</select></div>
+      <div class="f"><select id="rpMoveTo"><option value="">현장 선택</option>${rpMoveTargets(item).map(x => `<option value="${esc(x.code)}">${esc(x.code + ' ' + x.name)}</option>`).join('')}</select></div>
       <div class="actions"><button class="btn" type="button" id="rpMoveGo">옮기기</button></div></div>` : ''}
     <div class="card" id="cmCard">${cmHtml()}</div>`);
 
@@ -5409,6 +5409,13 @@ async function rpOpen(id) {
   };
 }
 
+function rpMoveTargets(item) {
+  const r = S.me.role, all = S.sites.filter(x => x.code !== item.siteCode && x.status !== '취소');
+  if (r === 'admin' || r === 'office') return all;
+  if (r !== 'site') return [];
+  const src = S.sites.find(x => x.code === item.siteCode);
+  return (src && src.mine) || item.mine ? all.filter(x => x.mine) : [];
+}
 async function rpPhotoUrl(item, fileId) {
   if (CR.urls[fileId]) return CR.urls[fileId];
   const d = await api({ action: 'rp_photo', id: item.id, fileId });
