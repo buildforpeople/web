@@ -1306,7 +1306,7 @@
 <body>
 
 
-<script>const APP_VER = '1.8', APP_DATE = '2026.12.03';
+<script>const APP_VER = '1.9', APP_DATE = '2026.12.07';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1612,7 +1612,7 @@ function fbFrame(doc) {
 async function renderBoardTab() {
   if (!FB.board) {
     $('main').innerHTML = '<div class="loading">현장재정 보드를 불러오는 중...</div>';
-    try { const d = await api({ action: 'fb_board' }); FB.board = d.data; FB.boardHtml = d.html; setBadge('board', (d.data.alerts || []).length); }
+    try { const d = await api({ action: 'fb_board' }); FB.board = d.data; FB.boardHtml = d.html; setBadge('board', (d.data.alerts || []).filter(a => !a.ack).length); }
     catch (e) { $('main').innerHTML = `<div class="panel empty"><h3>불러오지 못했습니다</h3>${esc(e.message)}</div>`; return; }
     if (S.tab !== 'board') return;
   }
