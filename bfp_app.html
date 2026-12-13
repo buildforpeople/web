@@ -1306,7 +1306,7 @@
 <body>
 
 
-<script>const APP_VER = '2.1', APP_DATE = '2026.12.13';
+<script>const APP_VER = '2.2', APP_DATE = '2026.12.14';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1524,7 +1524,7 @@ function renderShell() {
   $('yearPickWrap').hidden = years.length < 2;
   if (S.siteCode) sitePickSet(S.siteCode); else sitePickFill();
   $('yearPick').onchange = () => { sitePickFill(); if ($('sitePick').value) $('sitePick').onchange(); };
-  $('sitePick').onchange = () => { S.siteCode = $('sitePick').value; localStorage.setItem(SITE_KEY, S.siteCode); setTimeout(acPrefetch, 1500); DS.site = null; DS.plan = null; DS.items = []; RP.site = null; RP.items = []; RP.stat = null; OV.site = null; SI.site = null; SC.site = null; SC.cond = null; SC.tasks = []; PF.site = null; PF.d = null; ST.site = null; ST.d = null; renderTab(); };
+  $('sitePick').onchange = () => { S.siteCode = $('sitePick').value; FB.pick = null; localStorage.setItem(SITE_KEY, S.siteCode); setTimeout(acPrefetch, 1500); DS.site = null; DS.plan = null; DS.items = []; RP.site = null; RP.items = []; RP.stat = null; OV.site = null; SI.site = null; SC.site = null; SC.cond = null; SC.tasks = []; PF.site = null; PF.d = null; ST.site = null; ST.d = null; renderTab(); };
 
   const avail = new Set(TAB_ORDER.filter(k => S.tabs.includes(k) || S.links.some(x => x.key === k)));
   const grpFirst = {}; let g = '';
@@ -1534,6 +1534,7 @@ function renderShell() {
     const head = grp ? `<span class="tab-grp">${grp}</span>` : '';
     if (S.tabs.includes(key)) return head + `<button class="tab" role="tab" data-tab="${key}">${TAB_LABEL[key]}<i class="tab-badge" data-badge="${key}" ${S.badges[key] ? '' : 'hidden'}>${S.badges[key] || ''}</i></button>` + (key === 'design' ? '<div class="dx-tree" id="dxTree" hidden></div>' : '');
     const l = S.links.find(x => x.key === key);
+    if (l && key === 'fin') return head + `<button class="tab" role="tab" data-tab="fin">${esc(l.label)}</button>`;
     return l ? head + `<a class="tab ext" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}${EXT_ICON}</a>` : '';
   }).join('');
   $('tabs').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => selectTab(b.dataset.tab));
@@ -1567,7 +1568,7 @@ function selectTab(t) {
   S.tab = t;
   $('tabs').querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   if ($('dxTree')) $('dxTree').hidden = t !== 'design';
-  $('sitePickWrap').hidden = ['cx', 'all', 'detail', 'card', 'board', 'est', 'inv', 'labor'].includes(t);
+  $('sitePickWrap').hidden = ['cx', 'all', 'detail', 'card', 'est', 'inv', 'labor', 'fin'].includes(t);
   renderTab();
 }
 
@@ -1586,14 +1587,21 @@ function renderTab() {
   if (S.tab === 'design') return renderDesignTab();
   if (S.tab === 'site') return renderSiteTab();
   if (S.tab === 'cx') return renderCxTab();
+  if (S.tab === 'fin') return renderFinTab();
+}
+function renderFinTab() {
+  const l = S.links.find(x => x.key === 'fin'); if (!l) return;
+  $('main').innerHTML = `<div class="cr-bar" style="margin:0 0 8px"><h3 style="margin:0">재정현황</h3><a class="btn ghost" href="${esc(l.url)}" target="_blank" rel="noopener" style="margin-left:auto">새 창에서 열기${EXT_ICON}</a></div>
+    <iframe class="fb-frame" id="finFrame" src="${esc(l.url)}" title="재정현황" style="height:calc(100vh - 150px);min-height:520px"></iframe>
+    <div class="hint" style="margin-top:6px">화면이 비어 있거나 로그인 창이 나오면 [새 창에서 열기]를 누르세요.</div>`;
 }
 
 const FB = { board: null, est: null, boardHtml: '', estHtml: '' };
 window.FB = FB;
-function fbDoc(html, data) {
+function fbDoc(html, data, css) {
   let h = html.replace(/<html(\s[^>]*)?>/i, '<html data-theme="dark">');
   const inject = `<script>window.BFP_DATA=${data ? JSON.stringify(data).replace(/<\//g, '<\\/') : 'null'};<\/script>
-<style>:root{color-scheme:dark}:root[data-theme="dark"]{--bg:#262624;--panel:#2D2D2B;--line:#3A3937;--track:#3A3937}body{background:var(--bg)}</style>`;
+<style>:root{color-scheme:dark}:root[data-theme="dark"]{--bg:#262624;--panel:#2D2D2B;--line:#3A3937;--track:#3A3937}body{background:var(--bg)}${css || ''}</style>`;
   return /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + inject) : inject + h;
 }
 function setBadge(key, n) {
@@ -1617,7 +1625,16 @@ async function renderBoardTab() {
     if (S.tab !== 'board') return;
   }
   if (!FB.board.sites.length) { $('main').innerHTML = '<div class="panel empty"><h3>볼 수 있는 현장이 없습니다</h3>담당 현장이 마스터에 등록되어 있는지 확인해 주세요.</div>'; return; }
-  fbFrame(fbDoc(FB.boardHtml, FB.board));
+  const bs = FB.board.sites, nm = x => String(x || '').replace(/\(.*?\)|단독주택|신축공사|\s/g, '');
+  const same = (b, p) => (b.code && b.code === p.code) || (nm(b.name) && nm(p.name) && (nm(p.name).includes(nm(b.name)) || nm(b.name).includes(nm(p.name))));
+  const ps = currentSite(), orphans = bs.filter(b => !S.sites.some(p => same(b, p)));
+  const hit = FB.pick ? bs.find(b => b.id === FB.pick) : ps && bs.find(b => same(b, ps));
+  const chips = orphans.length ? `<div class="subnav" style="margin:0 0 8px;flex-wrap:wrap"><span class="hint" style="align-self:center;margin-right:4px">현장 목록에 없는 보드 현장</span>${orphans.map(b => `<button class="chip" type="button" data-fbp="${esc(b.id)}" aria-pressed="${hit && hit.id === b.id}">${esc(b.name)}</button>`).join('')}</div>` : '';
+  const bind = () => $('main').querySelectorAll('[data-fbp]').forEach(c => c.onclick = () => { FB.pick = c.dataset.fbp; renderBoardTab(); });
+  if (!hit) { $('main').innerHTML = `${chips}<div class="panel empty"><h3>이 현장은 현장재정 보드 자료가 없습니다</h3>좌측 상단에서 다른 현장을 고르세요.</div>`; bind(); return; }
+  try { localStorage.setItem('sfb-site', hit.id); } catch (e) {}
+  fbFrame(fbDoc(FB.boardHtml, FB.board, '#tabs{display:none!important}'));
+  if (chips) { $('main').insertAdjacentHTML('afterbegin', chips); bind(); window.dispatchEvent(new Event('resize')); }
 }
 async function renderEstTab() {
   if (!FB.estHtml) {
