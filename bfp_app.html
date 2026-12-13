@@ -1306,7 +1306,7 @@
 <body>
 
 
-<script>const APP_VER = '1.9', APP_DATE = '2026.12.07';
+<script>const APP_VER = '2.1', APP_DATE = '2026.12.13';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -9158,7 +9158,7 @@ async function evLoad(fresh) {
   EV.data = fresh ? await acFetch(b, acKey(b)) : await api(b);
   return EV.data;
 }
-const BK = { text: '', ad: true, subject: '사람사는집' };
+const BK = { text: '', ad: true, subject: '사람사는집', phones: '' };
 async function bkRender(el) {
   el.innerHTML = '<div class="loading">불러오는 중...</div>';
   try { await evLoad(); } catch (e) { el.innerHTML = `<section class="panel empty"><h3>불러오지 못했습니다</h3>${esc(e.message)}</section>`; return; }
@@ -9173,10 +9173,17 @@ async function bkRender(el) {
     </section>
     <section class="panel" style="padding:16px;margin-bottom:12px">
       <h4 style="margin:0 0 6px">2. 받는 분</h4>
+      <div class="f"><label>번호 직접 입력</label><textarea id="bkPh" rows="2" placeholder="010-1234-5678, 010-...  (쉼표나 줄바꿈으로 여러 개)">${esc(BK.phones)}</textarea><div class="hint" id="bkPhN"></div></div>
       <div class="f"><span class="lb">상담 단계</span><div class="seg" id="bkGroups">${groups.map(g => `<button type="button" data-g="${esc(g)}" aria-pressed="${EV.flt.groups.includes(g)}">${esc(g)}</button>`).join('')}</div></div>
       <div class="f"><span class="lb">문의 시기</span>${segHtml('bkMonths', [['6', '최근 6개월'], ['12', '최근 1년'], ['24', '최근 2년'], ['0', '전체']], EV.flt.months)}</div>
       <div id="bkT"><div class="loading">대상을 찾는 중...</div></div>
+    </section>
+    <section class="panel" style="padding:16px;margin-bottom:12px">
+      <div class="cr-bar" style="margin:0 0 6px"><h4 style="margin:0">3. 보낸 내역</h4><button class="btn ghost" type="button" id="bkSentR" style="margin-left:auto">새로 보기</button></div>
+      <div class="hint" style="margin-bottom:6px">단체 문자·행사 안내·후속 연락을 회사 번호로 보낸 기록. 누르면 받는 분별 결과가 나옵니다.</div>
+      <div id="bkSent"><div class="loading">불러오는 중...</div></div>
     </section>`;
+  $('bkSentR').onclick = bkSent; bkSent();
   const ta = $('bkSms');
   const msg = name => { let s = ta.value.trim(); if (BK.ad) { if (!/^\(광고\)/.test(s)) s = '(광고) ' + s; if (D.optout && !s.includes(D.optout)) s += '\n무료수신거부 ' + D.optout; } return s.replace(/\{이름\}/g, name || '고객'); };
   const count = () => {
@@ -9186,6 +9193,8 @@ async function bkRender(el) {
     $('bkRule').innerHTML = BK.ad ? '광고 문자: 맨 앞 <b>(광고)</b>와 끝의 <b>무료수신거부 번호</b>가 자동으로 붙고, 밤 9시~아침 8시에는 보내지 않습니다. 문자 수신에 동의한 분께만 보내세요.' : '일반 안내: 일정·서류·공사 안내처럼 홍보가 아닌 내용만 보내세요. 홍보·행사·할인 내용이면 반드시 광고로 고르세요.';
   };
   ta.oninput = count; $('bkSub').oninput = count; count();
+  const phc = () => { BK.phones = $('bkPh').value; const n = bkPhones(); $('bkPhN').textContent = n.ok.length || n.bad.length ? `${n.ok.length}개 번호${n.bad.length ? ' · 확인 필요: ' + n.bad.join(', ') : ''}` : ''; };
+  $('bkPh').oninput = phc; phc();
   el.querySelectorAll('#bkGroups button').forEach(b => b.onclick = () => {
     const g = b.dataset.g, on = EV.flt.groups.includes(g);
     EV.flt.groups = on ? EV.flt.groups.filter(x => x !== g) : EV.flt.groups.concat(g);
@@ -9193,6 +9202,36 @@ async function bkRender(el) {
   });
   bindSegs(el, (n, v) => { if (n === 'bkMonths') { EV.flt.months = v; bkTargets(msg); } if (n === 'bkAd') { BK.ad = v === '1'; count(); } });
   bkTargets(msg);
+}
+let BK_SENT = [];
+async function bkSent() {
+  const box = $('bkSent'); if (!box) return;
+  box.innerHTML = '<div class="loading">불러오는 중...</div>';
+  const d = await api({ action: 'ev_sent' }).catch(x => ({ error: x.message }));
+  if (!$('bkSent')) return;
+  if (d.error) { box.innerHTML = `<div class="hint">${esc(d.error)}</div>`; return; }
+  BK_SENT = d.batches || [];
+  if (!BK_SENT.length) { box.innerHTML = '<div class="hint">아직 보낸 문자가 없습니다.</div>'; return; }
+  const res = b => [b.sent ? `<span style="color:#7DBA98">발송 ${b.sent}</span>` : '', b.wait ? `<span style="color:#E0B05A">대기 ${b.wait}</span>` : '', b.fail ? `<span style="color:#E06B66">실패 ${b.fail}</span>` : ''].filter(Boolean).join(' · ');
+  box.innerHTML = `<div class="dx-scroll" style="max-height:420px;overflow:auto"><table class="dx-tbl"><thead><tr><th>보낸 때</th><th>종류</th><th>보낸 이</th><th>받는 분</th><th>내용</th><th>결과</th></tr></thead><tbody>
+    ${BK_SENT.map((b, i) => `<tr data-b="${i}" style="cursor:pointer"><td>${esc(b.at)}</td><td>${esc(b.kind)}${b.ad ? ' · 광고' : ''}</td><td>${esc(b.by)}</td><td>${esc(b.items[0].name || String(b.items[0].to).replace(/^(01\d)(\d{3,4})(\d{4})$/, '$1-$2-$3'))}${b.total > 1 ? ` 외 ${b.total - 1}명` : ''}</td><td>${esc(String(b.text).replace(/\s+/g, ' ').slice(0, 30))}</td><td>${res(b)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  box.querySelectorAll('[data-b]').forEach(r => r.onclick = () => bkSentDetail(BK_SENT[+r.dataset.b]));
+}
+function bkSentDetail(b) {
+  const ph = s => String(s || '').replace(/^(01\d)(\d{3,4})(\d{4})$/, '$1-$2-$3');
+  const st = s => s === '발송' ? '<span style="color:#7DBA98">발송</span>' : s === '실패' ? '<span style="color:#E06B66">실패</span>' : `<span style="color:#E0B05A">${esc(s || '대기')}</span>`;
+  openSheet(`${b.kind} · ${b.at}`, `${b.by || ''} · ${b.total}명 · 발송 ${b.sent} · 대기 ${b.wait} · 실패 ${b.fail}`, `
+    <div class="f"><span class="lb">내용 (첫 번째 받는 분 기준)</span><div style="white-space:pre-wrap;background:#262624;border:1px solid #3A3937;border-radius:8px;padding:10px">${esc(b.text)}</div></div>
+    <div class="dx-scroll" style="max-height:60vh;overflow:auto"><table class="dx-tbl"><thead><tr><th>이름</th><th>번호</th><th>상태</th><th>처리 시각</th><th>비고</th></tr></thead><tbody>
+    ${b.items.map(x => `<tr><td>${esc(x.name || '(직접 입력)')}</td><td>${esc(ph(x.to))}</td><td>${st(x.status)}</td><td>${esc(x.doneAt)}</td><td>${x.status === '실패' ? esc(x.msg) : ''}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${b.wait ? '<div class="hint">대기 = 사무실 PC가 아직 보내지 않음. 광고 문자는 밤 9시~아침 8시엔 기다렸다 나갑니다. PC가 꺼져 있으면 켜질 때 나갑니다.</div>' : ''}`);
+}
+function bkPhones() {
+  const ok = [], bad = [];
+  String(BK.phones || '').split(/[,\n;]+/).map(x => x.trim()).filter(Boolean).forEach(x => { const d = x.replace(/\D/g, ''); if (/^01\d{8,9}$/.test(d)) { if (!ok.includes(d)) ok.push(d); } else bad.push(x); });
+  return { ok, bad };
 }
 async function bkTargets(msg) {
   const box = $('bkT'); if (!box) return;
@@ -9219,14 +9258,15 @@ async function bkTargets(msg) {
     toast(await fuCopy(nums.join(', ')) ? `${nums.length}개 번호를 복사했습니다` : '복사하지 못했습니다');
   };
   if ($('bkSend')) $('bkSend').onclick = ev => {
-    const ids = chosen();
-    if (!ids.length) return toast('받는 분을 고르세요.');
+    const ids = chosen(), ph = bkPhones();
+    if (ph.bad.length) return toast('번호를 확인하세요: ' + ph.bad.join(', '));
+    if (!ids.length && !ph.ok.length) return toast('받는 분을 고르세요.');
     if (!$('bkSms').value.trim()) return toast('문자 내용을 입력하세요.');
-    if (!confirm(`${ids.length}명에게 ${BK.ad ? '광고' : '일반 안내'} 문자를 회사 번호로 보낼까요?\n\n미리보기:\n${msg('홍길동').slice(0, 300)}`)) return;
+    if (!confirm(`${ids.length ? `고객 ${ids.length}명` : ''}${ids.length && ph.ok.length ? ' + ' : ''}${ph.ok.length ? `직접 입력 ${ph.ok.length}개 번호` : ''}에게 ${BK.ad ? '광고' : '일반 안내'} 문자를 회사 번호로 보낼까요?\n\n미리보기:\n${msg('홍길동').slice(0, 300)}`)) return;
     submitting(ev.target, async () => {
-      const r = await api({ action: 'ev_bulk', ids, text: $('bkSms').value, ad: BK.ad, subject: $('bkSub').value });
+      const r = await api({ action: 'ev_bulk', ids, phones: ph.ok, text: $('bkSms').value, ad: BK.ad, subject: $('bkSub').value });
       toast(`${r.queued}명 발송 대기열에 올렸습니다. 사무실 PC가 ${r.night && BK.ad ? '아침 8시 이후' : '몇 분 안에'} 보냅니다.`);
-      BK.text = ''; CX.loaded = false;
+      BK.text = ''; BK.phones = ''; if ($('bkPh')) { $('bkPh').value = ''; $('bkPhN').textContent = ''; } CX.loaded = false;
     });
   };
 }
