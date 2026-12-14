@@ -531,6 +531,64 @@ dash.calc('monthly', {
 });
 
 
+dash.calc('kpi', {
+  title: '핵심 지표',
+  description: '마지막 실적 달까지의 누적 지출, 본사 고정비 월평균과 전년 같은 기간 대비, 결제 대기 합계',
+  inputs: ['office_2026', 'office_2025', 'site_spend'],
+  fn: (office_2026, office_2025, site_spend) => {
+    const sum = (a, f) => a.reduce((t, r) => t + f(r), 0); const max = (a, f) => a.reduce((t, r) => Math.max(t, f(r)), 0); 
+    const site = site_spend.filter((r) => r.site !== '본사사무실');
+    const through = max(site.filter((r) => r.amount !== 0), (r) => r.month) || 12;
+    const off = (rows) => sum(rows.filter((r) => r.month <= through && !r.item.includes('실제지출아님')), (r) => r.amount);
+    const office_ytd = off(office_2026);
+    const office_2025_same = off(office_2025);
+    const site_ytd = sum(site.filter((r) => r.month <= through), (r) => r.amount);
+    const pend = site_spend.filter((r) => r.status === '요청');
+    return [{
+      through, office_ytd, site_ytd, total_ytd: office_ytd + site_ytd,
+      office_avg: office_ytd / through, office_2025_avg: office_2025_same / through,
+      office_yoy: office_2025_same ? office_ytd / office_2025_same - 1 : null,
+      site_share: (office_ytd + site_ytd) ? site_ytd / (office_ytd + site_ytd) : null,
+      pending_n: pend.length, pending_amt: sum(pend, (r) => r.amount),
+    }];
+  },
+});
+
+dash.calc('by_site', {
+  title: '현장별 실행비',
+  description: '현장별 2026 누적 실행비와 최근 달 지출 (본사사무실 제외)',
+  inputs: ['site_spend'],
+  fn: (site_spend) => {
+    const sum = (a, f) => a.reduce((t, r) => t + f(r), 0); const max = (a, f) => a.reduce((t, r) => Math.max(t, f(r)), 0); 
+    const site = site_spend.filter((r) => r.site !== '본사사무실');
+    const last = max(site.filter((r) => r.amount !== 0), (r) => r.month) || 12;
+    const names = Array.from(new Set(site.map((r) => r.site)));
+    return names.map((n) => { const g = site.filter((r) => r.site === n); return { site: n, ytd: sum(g, (r) => r.amount), this_month: sum(g.filter((r) => r.month === last), (r) => r.amount) }; })
+      .sort((a, b) => b.ytd - a.ytd);
+  },
+});
+
+dash.calc('office_cat', {
+  title: '본사 고정비 구분별',
+  description: '급여·시설.운영·영업 구분별로 1월~최근 실적 달까지 2025와 2026 합계 비교',
+  inputs: ['office_2026', 'office_2025', 'site_spend'],
+  fn: (office_2026, office_2025, site_spend) => {
+    const sum = (a, f) => a.reduce((t, r) => t + f(r), 0); const max = (a, f) => a.reduce((t, r) => Math.max(t, f(r)), 0); 
+    const through = max(site_spend.filter((r) => r.site !== '본사사무실' && r.amount !== 0), (r) => r.month) || 12;
+    const catSum = (rows, c) => sum(rows.filter((r) => r.category === c && r.month <= through && !r.item.includes('실제지출아님')), (r) => r.amount);
+    const cats = Array.from(new Set([...office_2026, ...office_2025].map((r) => r.category)));
+    return cats.map((c) => { const a = catSum(office_2025, c), b = catSum(office_2026, c); return { category: c, y2025: a, y2026: b, change: a ? b / a - 1 : null }; })
+      .filter((r) => r.y2025 || r.y2026).sort((x, y) => y.y2026 - x.y2026);
+  },
+});
+
+dash.calc('pending', {
+  title: '결제 대기 건',
+  description: '입금요청 중 상태가 요청인 건',
+  inputs: ['site_spend'],
+  fn: (site_spend) => site_spend.filter((r) => r.status === '요청').map((r) => ({ id: r.id, date: r.date, site: r.site, item: r.item + (r.vendor ? ' · ' + r.vendor : ''), amount: r.amount })),
+});
+
 dash.calc('cashflow', {
   title: '월별 현금흐름',
   description: '1월부터 최근 마감월까지 월별 입금과 출금, 4월부터 누적 순현금(1~3월은 현장 실행비 자료가 없어 누적에서 뺌). 1~4월은 입금현황표·현장 입금요청 시트·종합회계 기준, 5월부터는 회계 담당 수입-지출현황(입금, 현장 대금, 급여·사무실 고정비·대출·카드대금)을 쓰고, 면허·자본금·사무실 보증금 등 자본성 지출은 별도로 뺌',
