@@ -19,8 +19,20 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script>
 (() => {
-  const L = {}, C = {}, out = {}, cbs = [];
-  let P = {};
+  const L = {}, C = {}, cbs = [], RAW = {}, OFF = {}, SS = {};
+  let out = {}, P = {};
+  const YR = ['acct_monthly', 'capital', 'fixed_costs', 'fixed_details', 'receipts_monthly'];
+  const yOf = (r) => Number(r.year) || 2026;
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  window.FI = { fy: 2026, mode: ls('fi-mode') === 'r12' ? 'r12' : 'fy', years: [2026] };
+  FI.has = (y, m) => ['acct_monthly', 'receipts_monthly', 'fixed_costs'].some((k) => (RAW[k] || []).some((r) => yOf(r) === y && Number(r.month) === m));
+  FI.lastOf = (y) => { let l = 0; ['acct_monthly', 'receipts_monthly', 'fixed_costs'].forEach((k) => (RAW[k] || []).forEach((r) => { if (yOf(r) === y) l = Math.max(l, Number(r.month) || 0); })); return l; };
+  FI.periods = (mode) => {
+    if ((mode || FI.mode) !== 'r12') { const l = FI.fy < FI.now ? 12 : FI.lastOf(FI.fy); return d3.range(1, l + 1).map((m) => ({ y: FI.fy, m })); }
+    const ey = Math.max(...FI.years.filter((y) => FI.lastOf(y))), em = FI.lastOf(ey);
+    return d3.range(11, -1, -1).map((k) => { const t = ey * 12 + em - 1 - k; return { y: Math.floor(t / 12), m: t % 12 + 1 }; });
+  };
+  FI.lab = (p, all) => (all && (p.m === 1 || all[0] === p) && FI.mode === 'r12' ? String(p.y).slice(2) + '.' : '') + p.m + '월';
   window.dash = {
     colors: ['#4C9BE8', '#E8743B', '#3FA884', '#D9A23A', '#D9578E', '#8E7CC3'],
     loader: (id, o) => { L[id] = o; },
@@ -32,31 +44,79 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
   };
   const fire = () => cbs.forEach((cb) => { try { cb(); } catch (e) { console.error(e); } });
   const rowsOf = (r) => Array.isArray(r) ? r : r && Array.isArray(r.rows) ? r.rows : [];
-  window.fiBoot = async (D) => {
-    if (!D) { document.getElementById('dash-root').innerHTML = '<div id="fi-err">자료를 불러오지 못했습니다.</div>'; return; }
-    const files = D.files || {}, sheets = D.sheets || {};
-    for (const id of Object.keys(files)) out[id] = { status: 'ok', data: rowsOf(files[id]) };
-    for (const id of Object.keys(L)) {
-      const s = sheets[id];
-      if (!s) { if (!out[id]) out[id] = { status: 'error', data: [] }; continue; }
-      try {
-        const call = async (tool, a) => ({ values: (s.more && s.more[a.range]) || [] });
-        out[id] = { status: 'ok', data: rowsOf(await L[id].fn({ answer: { values: s.values || [] }, call, args: s.args || {} })) };
-      } catch (e) { console.error(id, e); out[id] = { status: 'error', data: [] }; }
-    }
+  const load = async (id, s) => {
+    const call = async (tool, a) => ({ values: (s.more && s.more[a.range]) || [] });
+    return rowsOf(await L[id].fn({ answer: { values: s.values || [] }, call, args: s.args || {} }));
+  };
+  const ok = (data) => ({ status: 'ok', data });
+  const build = () => {
+    const fy = FI.fy;
+    out = {};
+    Object.keys(RAW).forEach((id) => { out[id] = ok(YR.includes(id) ? RAW[id].filter((r) => yOf(r) === fy) : RAW[id]); });
+    const rc = RAW['receipts_' + fy] || [];
+    out.receipts_cur = ok(rc.map((r) => Object.assign({}, r, { received_cur: Number(r['received_' + fy]) || 0 })));
+    out.sites = ok((RAW.sites || []).map((r) => Object.assign({}, r, { received_cur: r['received_' + fy] == null ? null : r['received_' + fy] })));
+    ['office_cur', 'office_prev'].forEach((id, i) => { const v = OFF[fy - i]; out[id] = ok(v || []); });
+    out.site_spend = SS.err ? { status: 'error', data: [] } : ok((SS.rows || []).filter((r) => r.year === fy));
+    if (SS.err && !(SS.rows || []).length) out.site_spend = { status: 'error', data: [] };
+    ['revenue_hist', 'card_tx'].forEach((id) => { if (!out[id]) out[id] = { status: 'error', data: [] }; });
+    const all = { site_spend: ok(SS.rows || []) };
+    YR.forEach((id) => { all[id] = ok(RAW[id] || []); });
     const busy = {};
     const run = (id) => {
       if (out[id]) return out[id];
       const c = C[id];
-      if (!c) return { status: 'error', data: [] };
-      if (busy[id]) return { status: 'error', data: [] };
+      if (!c || busy[id]) return { status: 'error', data: [] };
       busy[id] = 1;
-      const ins = (c.inputs || []).map(run);
+      const ins = (c.inputs || []).map((i) => (c.allYears && all[i]) ? all[i] : run(i));
       if (ins.some((x) => x.status !== 'ok')) out[id] = { status: 'error', data: [] };
-      else { try { out[id] = { status: 'ok', data: rowsOf(c.fn(...ins.map((x) => x.data))) }; } catch (e) { console.error(id, e); out[id] = { status: 'error', data: [] }; } }
+      else { try { out[id] = ok(rowsOf(c.fn(...ins.map((x) => x.data)))); } catch (e) { console.error(id, e); out[id] = { status: 'error', data: [] }; } }
       return out[id];
     };
     Object.keys(C).forEach(run);
+    document.querySelectorAll('.fy-y').forEach((el) => { el.textContent = fy; });
+    document.querySelectorAll('.fy-p').forEach((el) => { el.textContent = fy - 1; });
+    document.querySelectorAll('[data-only]').forEach((el) => { el.hidden = Number(el.dataset.only) !== fy; });
+    document.querySelectorAll('[data-not]').forEach((el) => { el.hidden = Number(el.dataset.not) === fy; });
+    document.querySelectorAll('.fi-mode button').forEach((b) => b.classList.toggle('on', b.dataset.m === FI.mode));
+  };
+  FI.setYear = (y) => { FI.fy = y; ls('fi-fy', String(y)); build(); fire(); };
+  FI.setMode = (m) => { FI.mode = m; ls('fi-mode', m); build(); fire(); };
+  window.fiBoot = async (D) => {
+    if (!D) { document.getElementById('dash-root').innerHTML = '<div id="fi-err">자료를 불러오지 못했습니다.</div>'; return; }
+    const files = D.files || {}, sheets = D.sheets || {};
+    for (const id of Object.keys(files)) RAW[id] = rowsOf(files[id]);
+    const offs = sheets.office || {};
+    if (!sheets.office) { if (sheets.office_2026) offs[2026] = sheets.office_2026; if (sheets.office_2025) offs[2025] = sheets.office_2025; }
+    for (const y of Object.keys(offs)) { if (!offs[y]) continue; try { OFF[y] = await load('office_cur', offs[y]); } catch (e) { console.error('office', y, e); } }
+    let sss = sheets.site_spend_y || {};
+    if (!sheets.site_spend_y && sheets.site_spend) sss = { 2026: sheets.site_spend };
+    SS.rows = [];
+    for (const y of Object.keys(sss)) {
+      if (!sss[y]) { SS.err = 1; continue; }
+      try { (await load('site_spend', sss[y])).forEach((r) => SS.rows.push(Object.assign(r, { year: Number(y), id: y + '-' + r.id }))); } catch (e) { console.error('site_spend', y, e); SS.err = 1; }
+    }
+    for (const id of ['revenue_hist', 'card_tx']) {
+      if (!sheets[id] || !L[id]) continue;
+      try { RAW[id] = await load(id, sheets[id]); } catch (e) { console.error(id, e); }
+    }
+    FI.now = new Date().getFullYear();
+    const ys = new Set();
+    YR.forEach((k) => (RAW[k] || []).forEach((r) => ys.add(yOf(r))));
+    Object.keys(OFF).forEach((y) => { if (Number(y) >= 2026) ys.add(Number(y)); });
+    SS.rows.forEach((r) => ys.add(r.year));
+    if (FI.now >= 2026) ys.add(FI.now);
+    FI.years = Array.from(ys).filter((y) => y >= 2026).sort();
+    const withData = FI.years.filter((y) => FI.lastOf(y));
+    const saved = Number(ls('fi-fy'));
+    FI.fy = FI.years.includes(saved) ? saved : (withData.length ? withData[withData.length - 1] : FI.years[FI.years.length - 1]);
+    const sel = document.getElementById('fy-sel');
+    if (sel) {
+      sel.replaceChildren(...FI.years.map((y) => { const o = document.createElement('option'); o.value = y; o.textContent = y + '년'; return o; }));
+      sel.value = FI.fy; sel.onchange = () => FI.setYear(Number(sel.value));
+    }
+    document.querySelectorAll('.fi-mode button').forEach((b) => { b.onclick = () => FI.setMode(b.dataset.m); });
+    build();
     document.querySelectorAll('.dash-skeleton').forEach((el) => el.classList.remove('dash-skeleton'));
     fire();
     let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fire, 150); });
@@ -143,14 +203,14 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
 
 <div class="fx">
   <header id="top">
-    <h1>회사 재정 현황 · 2026</h1>
+    <h1>회사 재정 현황 · <select id="fy-sel" aria-label="회계연도" style="font:inherit;background:var(--color-panel);color:var(--color-fg);border:1px solid var(--color-border-line);border-radius:8px;padding:0 6px"><option>2026년</option></select></h1>
     <p class="lead dash-skeleton" id="lead" data-source="kpi cash_kpi fixed_kpi">—</p>
   </header>
 
   <section class="tiles" id="kpis">
-    <div class="card tile"><div class="lb">2026 입금액 (VAT 포함)</div><div class="v dash-skeleton" data-source="cash_kpi" data-field="received_2026" data-row="0">—</div><div class="sub" id="t-in">—</div></div>
+    <div class="card tile"><div class="lb"><span class="fy-y">2026</span> 입금액 (VAT 포함)</div><div class="v dash-skeleton" data-source="cash_kpi" data-field="received_cur" data-row="0">—</div><div class="sub" id="t-in">—</div></div>
     <div class="card tile"><div class="lb">진행 현장 남은 기성</div><div class="v dash-skeleton" data-source="cash_kpi" data-field="remaining_ongoing" data-row="0">—</div><div class="sub" id="t-rem">—</div></div>
-    <div class="card tile"><div class="lb">2026 누적 지출 (본사+현장)</div><div class="v dash-skeleton" data-source="kpi" data-field="total_ytd" data-row="0">—</div><div class="sub" id="t-thru">—</div></div>
+    <div class="card tile"><div class="lb"><span class="fy-y">2026</span> 누적 지출 (본사+현장)</div><div class="v dash-skeleton" data-source="kpi" data-field="total_ytd" data-row="0">—</div><div class="sub" id="t-thru">—</div></div>
     <div class="card tile"><div class="lb">현장 실행비 누적</div><div class="v dash-skeleton" data-source="kpi" data-field="site_ytd" data-row="0">—</div><div class="sub" id="t-share">—</div></div>
     <div class="card tile"><div class="lb" id="lb-fix">월 고정비 (최근 3개월 평균)</div><div class="v dash-skeleton" data-source="fixed_kpi" data-field="monthly_fixed" data-row="0">—</div><div class="sub" id="t-fix">—</div></div>
     <div class="card tile"><div class="lb">결제 대기 (입금요청 '요청')</div><div class="v dash-skeleton" data-source="kpi" data-field="pending_amt" data-row="0">—</div><div class="sub" id="t-pend">—</div></div>
@@ -159,15 +219,15 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
   <section id="cash">
     <div class="card" id="pnl-card">
       <h2 id="pnl-h2">순익 · 현금흐름</h2>
-      <p class="note">들어온 돈(공사비 입금)에서 나간 돈(현장 실행비 + 본사 지출)을 뺀 현금 기준 영업 순익, 그리고 면허 인수대금·자본금·사무실 보증금처럼 비용은 아니지만 현금이 묶인 돈까지 뺀 통장 증감. 1~3월은 현장 실행비 기록이 없어(입금요청 폼 3월 말 시작) 4월부터 계산</p>
+      <p class="note">들어온 돈(공사비 입금)에서 나간 돈(현장 실행비 + 본사 지출)을 뺀 현금 기준 영업 순익, 그리고 면허 인수대금·자본금·사무실 보증금처럼 비용은 아니지만 현금이 묶인 돈까지 뺀 통장 증감. 고른 연도 1월부터 계산<span data-only="2026">(2026년은 1~3월 현장 실행비 기록이 없어(입금요청 폼 3월 말 시작) 4월부터)</span></p>
       <p class="pnl-head dash-skeleton" id="pnl-head" data-source="pnl">—</p>
       <div class="wf" id="wf" data-source="pnl"></div>
       <div class="tbl-cap" style="margin-top:var(--cds-gap-lg)"><h2>면허·자본금·사무실 (영업 외 현금 지출)</h2><p class="note">비용이 아니라 회사 자산·자본으로 남는 돈. 금액·월에 가정이 있는 항목은 표시</p>
       <table id="cap-table" data-source="capital" data-row-key="id"><thead><tr><th data-field="month">월</th><th data-field="item">항목</th><th class="n" data-field="amount">금액</th><th data-field="note">비고</th></tr></thead><tbody></tbody></table></div>
     </div>
     <div class="card" id="cf-card" style="margin-top:var(--cds-gap-md)">
-      <h2>월별 현금흐름</h2>
-      <p class="note">막대 위 = 입금, 아래 = 출금(현장 실행비·본사 고정비·일회성·면허/자본금/사무실). 선 = 4월부터 쌓인 통장 증감(1~3월(*)은 현장 실행비 미기록이라 선에서 뺌). 5월부터는 회계 담당 수입-지출현황 기준(일회성 지출은 급여·고정비에 포함). 현장 실행비에 현장 법인카드 사용액(승인월 기준, 7/27부터)을 더함</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--cds-gap-md);flex-wrap:wrap"><h2>월별 현금흐름</h2><div class="seg fi-mode" role="group" aria-label="기간"><button type="button" data-m="fy">올해</button><button type="button" data-m="r12">최근 12개월</button></div></div>
+      <p class="note">막대 위 = 입금, 아래 = 출금(현장 실행비·본사 고정비·일회성·면허/자본금/사무실). 선 = 기간 첫 달부터 쌓인 통장 증감(2026년 1~3월(*)은 현장 실행비 미기록이라 선에서 뺌). 2026년 5월부터는 회계 담당 수입-지출현황 기준(일회성 지출은 급여·고정비에 포함). 현장 실행비에 현장 법인카드 사용액(승인월 기준, 7/27부터)을 더함</p>
       <div class="legend" id="cflegend"></div>
       <div class="chart" id="cf" data-source="cashflow" style="min-height:300px"></div>
     </div>
@@ -252,7 +312,7 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
       <p class="note">급여대장(법인·종건)과 인센티브 정산서 기준, 세전. 본급여 = 기본급·수당·상여·연장수당, 인센티브 = 현장 성과급·결산 수수료. 경비정산(개인카드·유류비)은 수령액에서 제외</p></div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
         <div class="seg" id="pay-period" role="group" aria-label="기간">
-          <button type="button" data-v="12">최근 1년</button><button type="button" data-v="y2026">2026년</button><button type="button" data-v="6">최근 6개월</button><button type="button" data-v="3">최근 3개월</button>
+          <button type="button" data-v="12">최근 1년</button><button type="button" data-v="fy"><span class="fy-y">2026</span>년</button><button type="button" data-v="6">최근 6개월</button><button type="button" data-v="3">최근 3개월</button>
         </div>
         <div class="seg" id="pay-role" role="group" aria-label="구분">
           <button type="button" data-v="all">전체</button><button type="button" data-v="본사 직원">본사 직원</button><button type="button" data-v="외주 소장">외주 소장</button>
@@ -289,7 +349,7 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
     <p class="note" id="sy-note">—</p>
     <div class="scroll" style="max-height:520px">
       <table id="site-table" data-source="sites" data-row-key="id">
-        <thead><tr><th data-field="site">현장</th><th data-field="status">상태</th><th data-field="contract_date">계약일</th><th data-field="manager">담당</th><th class="n" data-field="supply">매출(공급가)</th><th class="n" data-field="total">계약총액(VAT 포함)</th><th class="n" data-field="received">수령</th><th class="n" data-field="remaining">남은 기성</th><th class="n" data-field="received_2026">2026 입금</th><th class="n" data-field="cost">원가·투입비</th><th class="n">현장 마진</th></tr></thead>
+        <thead><tr><th data-field="site">현장</th><th data-field="status">상태</th><th data-field="contract_date">계약일</th><th data-field="manager">담당</th><th class="n" data-field="supply">매출(공급가)</th><th class="n" data-field="total">계약총액(VAT 포함)</th><th class="n" data-field="received">수령</th><th class="n" data-field="remaining">남은 기성</th><th class="n" data-field="received_cur"><span class="fy-y">2026</span> 입금</th><th class="n" data-field="cost">원가·투입비</th><th class="n">현장 마진</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -313,15 +373,15 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
   </section>
 
   <section class="card" id="monthly-card">
-    <h2>월별 수입·지출: 기성 입금 vs 현장·인건비·본사 고정비</h2>
-    <p class="note">왼쪽 막대 = 기성 입금(VAT 포함), 오른쪽 막대 = 지출(현장 실행비 · 인건비 · 본사 고정비 · 일회성). 위 숫자 = 이달 차액. 1~3월은 현장 실행비 기록이 없어(입금요청 폼 3월 말 시작) 지출이 적게 잡힘. 5월부터는 회계 담당 수입-지출현황 기준(일회성은 인건비·고정비에 포함). 현장 실행비에는 회계 엑셀에 없는 현장 법인카드 사용액(승인월 기준, 7/27부터)을 더함</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--cds-gap-md);flex-wrap:wrap"><h2>월별 수입·지출: 기성 입금 vs 현장·인건비·본사 고정비</h2><div class="seg fi-mode" role="group" aria-label="기간"><button type="button" data-m="fy">올해</button><button type="button" data-m="r12">최근 12개월</button></div></div>
+    <p class="note">왼쪽 막대 = 기성 입금(VAT 포함), 오른쪽 막대 = 지출(현장 실행비 · 인건비 · 본사 고정비 · 일회성). 위 숫자 = 이달 차액. 2026년 1~3월은 현장 실행비 기록이 없어(입금요청 폼 3월 말 시작) 지출이 적게 잡힘. 2026년 5월부터는 회계 담당 수입-지출현황 기준(일회성은 인건비·고정비에 포함). 현장 실행비에는 회계 엑셀에 없는 현장 법인카드 사용액(승인월 기준, 7/27부터)을 더함</p>
     <div class="legend" id="mlegend"></div>
     <div class="chart" id="monthly" data-source="monthly" style="min-height:300px"></div>
   </section>
 
   <section class="grid">
     <div class="card" id="site-card">
-      <h2>현장별 실행비 누적 (2026)</h2>
+      <h2>현장별 실행비 누적 (<span class="fy-y">2026</span>)</h2>
       <p class="note">막대 = 연초부터 누적, 오른쪽 숫자 아래는 이번 달 지출</p>
       <div class="bars" id="sites" data-source="by_site"></div>
     </div>
@@ -329,7 +389,7 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
       <h2>본사 지출 구분별 · 전년 같은 기간 대비</h2>
       <p class="note" id="cat-note">1월부터 같은 달까지 합계</p>
       <table data-source="office_cat" data-row-key="category" id="cat-table">
-        <thead><tr><th data-field="category">구분</th><th class="n" data-field="y2025">2025</th><th class="n" data-field="y2026">2026</th><th class="n" data-field="change">증감</th></tr></thead>
+        <thead><tr><th data-field="category">구분</th><th class="n" data-field="y_prev" class="fy-p">2025</th><th class="n" data-field="y_cur" class="fy-y">2026</th><th class="n" data-field="change">증감</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -348,7 +408,7 @@ html,body{margin:0;background:#262624;color:#DCD9D3}
     </div>
     <div class="card" id="rev-card">
       <h2>연도별 매출</h2>
-      <p class="note">계약 매출(공급가, VAT 별도) 기준. 2025년은 종합회계 2025 탭의 그해 공사 현장. 파란 막대는 2026년 실제 입금액(VAT 포함, 10/19까지)</p>
+      <p class="note">계약 매출(공급가, VAT 별도) 기준. 2025년은 종합회계 2025 탭의 그해 공사 현장. 파란 막대는 <span class="fy-y">2026</span>년 실제 입금액(VAT 포함, 회계 집계 기준)</p>
       <div class="bars" id="rev" data-source="rev_year"></div>
     </div>
   </section>
@@ -368,27 +428,7 @@ window.fxEl = (id) => document.getElementById(id) || document.createElement('div
 window.fxTB = (id) => { const tb = document.getElementById(id); if (!tb || tb.tagName !== 'TABLE') return document.createElement('tbody'); return tb.tBodies[0] || tb.appendChild(document.createElement('tbody')); };
 window.fxFail = (el) => { if (!el) return; el.replaceChildren(); const d = document.createElement('div'); d.className = 'fail'; const i = document.createElement('i'); d.append(i, document.createTextNode('Failed to load')); el.append(d); };
 
-dash.loader('office_2026', {
-  description: '시트 값을 항목·구분·월·금액 행으로 펼침 (합계 행과 현장 배분표는 제외)',
-  fn: ({ answer }) => {
-    const o = typeof answer === 'string' ? JSON.parse(answer) : answer;
-    const v = o.values || [];
-    const num = (x) => { const n = Number(String(x ?? '').replace(/,/g, '').trim()); return isNaN(n) ? 0 : n; };
-    const rows = [];
-    for (let i = 2; i < v.length; i++) {
-      const r = v[i] || [];
-      if (!r[0] || String(r[0]).trim() === '' || String(r[0]).trim() === '현장명') break;
-      for (let m = 1; m <= 12; m++) {
-        const c = r[m + 1];
-        if (c == null || String(c).trim() === '') continue;
-        rows.push({ item: String(r[0]).trim(), category: (r[1] || '기타').trim() || '기타', month: m, amount: num(c) });
-      }
-    }
-    return { columns: ['item', 'category', 'month', 'amount'], rows };
-  },
-});
-
-dash.loader('office_2025', {
+dash.loader('office_cur', {
   description: '시트 값을 항목·구분·월·금액 행으로 펼침 (합계 행과 현장 배분표는 제외)',
   fn: ({ answer }) => {
     const o = typeof answer === 'string' ? JSON.parse(answer) : answer;
@@ -501,53 +541,64 @@ dash.calc('card_by_cat', {
   },
 });
 
+window.fiRows = (per, receipts_monthly, fixed_costs, site_spend, acct_monthly, card_tx, capital) => {
+  const sum = (a, f) => a.reduce((t, r) => t + f(r), 0);
+  const N = (v) => Number(v) || 0;
+  const yOf = (r) => Number(r.year) || 2026;
+  const at = (rows, p) => rows.filter((r) => yOf(r) === p.y && N(r.month) === p.m);
+  const sc = (p) => sum(card_tx.filter((r) => r.owner_kind === '현장' && r.month === p.y + '-' + String(p.m).padStart(2, '0')), (r) => r.amount);
+  return per.map((p, i) => {
+    const ac = at(acct_monthly, p)[0];
+    const base = { y: p.y, month: p.m, key: p.y * 100 + p.m, lab: FI.lab(p, per), partial: false, no_site: !ac && (p.y < 2026 || (p.y === 2026 && p.m <= 3)) };
+    const cap_out = sum(at(capital, p), (r) => N(r.amount));
+    if (ac) return Object.assign(base, { inflow: N(ac.inflow), site: N(ac.site_pay) + sc(p), people: N(ac.payroll), office: N(ac.office) + N(ac.loan) + N(ac.card), other: 0, cap_out });
+    const fx = at(fixed_costs, p);
+    return Object.assign(base, {
+      inflow: sum(at(receipts_monthly, p), (r) => N(r.amount)),
+      site: sum(site_spend.filter((r) => r.year === p.y && r.month === p.m && r.site !== '본사사무실'), (r) => r.amount),
+      people: sum(fx.filter((r) => r.fixed && r.major === '인건비'), (r) => N(r.amount)),
+      office: sum(fx.filter((r) => r.fixed && r.major !== '인건비'), (r) => N(r.amount)),
+      other: sum(fx.filter((r) => !r.fixed), (r) => N(r.amount)), cap_out,
+    });
+  });
+};
+
+window.fiCash = (rows) => {
+  let cum = 0, on = false;
+  return rows.map((d) => {
+    const site_out = d.site, fixed_out = d.people + d.office, other_out = d.other, cap_out = d.cap_out;
+    const op_net = d.inflow - site_out - fixed_out - other_out, net = op_net - cap_out;
+    if (!d.no_site) on = true;
+    if (on) cum += net;
+    return { y: d.y, month: d.month, key: d.key, lab: d.lab, inflow: d.inflow, site_out, fixed_out, other_out, cap_out, out: site_out + fixed_out + other_out + cap_out, op_net, net, cum: on ? cum : null, partial: d.partial, no_site: d.no_site };
+  });
+};
+
 dash.calc('monthly', {
   title: '월별 수입·지출',
-  description: '1월부터 최근 마감월까지 월별 기성 입금과 지출(현장 실행비, 인건비, 본사 고정비, 일회성 지출), 이달 차액. 1~4월은 입금현황표·현장 입금요청 시트·종합회계 기준, 5월부터는 회계 담당 수입-지출현황(인건비 = 급여, 본사 고정비 = 사무실 고정비+대출+카드대금)',
-  inputs: ['receipts_monthly', 'fixed_costs', 'site_spend', 'acct_monthly', 'card_tx'],
-  fn: (receipts_monthly, fixed_costs, site_spend, acct_monthly, card_tx) => {
-    const sum = (a, f) => a.reduce((t, r) => t + f(r), 0);
-    const N = (v) => Number(v) || 0;
-    const sc = (m) => sum(card_tx.filter((r) => r.owner_kind === '현장' && r.month === '2026-' + String(m).padStart(2, '0')), (r) => r.amount);
-    const site = site_spend.filter((r) => r.site !== '본사사무실');
-    const last = Math.max(10, ...acct_monthly.map((r) => N(r.month)));
-    return d3.range(1, last + 1).map((m) => {
-      const ac = acct_monthly.find((r) => N(r.month) === m);
-      if (ac) {
-        const inflow = N(ac.inflow), s = N(ac.site_pay) + sc(m), people = N(ac.payroll), office = N(ac.office) + N(ac.loan) + N(ac.card), other = 0;
-        const out = s + people + office + other;
-        return { month: m, inflow, site: s, people, office, other, out, net: inflow - out, no_site: false, partial: false };
-      }
-      const inflow = sum(receipts_monthly.filter((r) => Number(r.month) === m), (r) => Number(r.amount));
-      const s = sum(site.filter((r) => r.month === m), (r) => r.amount);
-      const fx = fixed_costs.filter((r) => Number(r.month) === m);
-      const people = sum(fx.filter((r) => r.fixed && r.major === '인건비'), (r) => Number(r.amount));
-      const office = sum(fx.filter((r) => r.fixed && r.major !== '인건비'), (r) => Number(r.amount));
-      const other = sum(fx.filter((r) => !r.fixed), (r) => Number(r.amount));
-      const out = s + people + office + other;
-      return { month: m, inflow, site: s, people, office, other, out, net: inflow - out, no_site: m <= 3, partial: false };
-    });
-  },
+  description: '고른 기간(올해 또는 최근 12개월)의 월별 기성 입금과 지출(현장 실행비, 인건비, 본사 고정비, 일회성 지출), 이달 차액. 회계 담당 수입-지출현황이 있는 달은 그 값(인건비 = 급여, 본사 고정비 = 사무실 고정비+대출+카드대금), 없는 달은 입금현황표·현장 입금요청 시트·종합회계 기준',
+  inputs: ['receipts_monthly', 'fixed_costs', 'site_spend', 'acct_monthly', 'card_tx', 'capital'],
+  allYears: true,
+  fn: (...a) => fiRows(FI.periods(), ...a).map((d) => { const out = d.site + d.people + d.office + d.other; return Object.assign({}, d, { out, net: d.inflow - out }); }),
 });
-
 
 dash.calc('kpi', {
   title: '핵심 지표',
   description: '마지막 실적 달까지의 누적 지출, 본사 고정비 월평균과 전년 같은 기간 대비, 결제 대기 합계',
-  inputs: ['office_2026', 'office_2025', 'site_spend'],
-  fn: (office_2026, office_2025, site_spend) => {
+  inputs: ['office_cur', 'office_prev', 'site_spend'],
+  fn: (office_cur, office_prev, site_spend) => {
     const sum = (a, f) => a.reduce((t, r) => t + f(r), 0); const max = (a, f) => a.reduce((t, r) => Math.max(t, f(r)), 0); 
     const site = site_spend.filter((r) => r.site !== '본사사무실');
     const through = max(site.filter((r) => r.amount !== 0), (r) => r.month) || 12;
     const off = (rows) => sum(rows.filter((r) => r.month <= through && !r.item.includes('실제지출아님')), (r) => r.amount);
-    const office_ytd = off(office_2026);
-    const office_2025_same = off(office_2025);
+    const office_ytd = off(office_cur);
+    const office_prev_same = off(office_prev);
     const site_ytd = sum(site.filter((r) => r.month <= through), (r) => r.amount);
     const pend = site_spend.filter((r) => r.status === '요청');
     return [{
       through, office_ytd, site_ytd, total_ytd: office_ytd + site_ytd,
-      office_avg: office_ytd / through, office_2025_avg: office_2025_same / through,
-      office_yoy: office_2025_same ? office_ytd / office_2025_same - 1 : null,
+      office_avg: office_ytd / through, office_prev_avg: office_prev_same / through,
+      office_yoy: office_prev_same ? office_ytd / office_prev_same - 1 : null,
       site_share: (office_ytd + site_ytd) ? site_ytd / (office_ytd + site_ytd) : null,
       pending_n: pend.length, pending_amt: sum(pend, (r) => r.amount),
     }];
@@ -571,14 +622,14 @@ dash.calc('by_site', {
 dash.calc('office_cat', {
   title: '본사 고정비 구분별',
   description: '급여·시설.운영·영업 구분별로 1월~최근 실적 달까지 2025와 2026 합계 비교',
-  inputs: ['office_2026', 'office_2025', 'site_spend'],
-  fn: (office_2026, office_2025, site_spend) => {
+  inputs: ['office_cur', 'office_prev', 'site_spend'],
+  fn: (office_cur, office_prev, site_spend) => {
     const sum = (a, f) => a.reduce((t, r) => t + f(r), 0); const max = (a, f) => a.reduce((t, r) => Math.max(t, f(r)), 0); 
     const through = max(site_spend.filter((r) => r.site !== '본사사무실' && r.amount !== 0), (r) => r.month) || 12;
     const catSum = (rows, c) => sum(rows.filter((r) => r.category === c && r.month <= through && !r.item.includes('실제지출아님')), (r) => r.amount);
-    const cats = Array.from(new Set([...office_2026, ...office_2025].map((r) => r.category)));
-    return cats.map((c) => { const a = catSum(office_2025, c), b = catSum(office_2026, c); return { category: c, y2025: a, y2026: b, change: a ? b / a - 1 : null }; })
-      .filter((r) => r.y2025 || r.y2026).sort((x, y) => y.y2026 - x.y2026);
+    const cats = Array.from(new Set([...office_cur, ...office_prev].map((r) => r.category)));
+    return cats.map((c) => { const a = catSum(office_prev, c), b = catSum(office_cur, c); return { category: c, y_prev: a, y_cur: b, change: a ? b / a - 1 : null }; })
+      .filter((r) => r.y_prev || r.y_cur).sort((x, y) => y.y_cur - x.y_cur);
   },
 });
 
@@ -591,40 +642,26 @@ dash.calc('pending', {
 
 dash.calc('cashflow', {
   title: '월별 현금흐름',
-  description: '1월부터 최근 마감월까지 월별 입금과 출금, 4월부터 누적 순현금(1~3월은 현장 실행비 자료가 없어 누적에서 뺌). 1~4월은 입금현황표·현장 입금요청 시트·종합회계 기준, 5월부터는 회계 담당 수입-지출현황(입금, 현장 대금, 급여·사무실 고정비·대출·카드대금)을 쓰고, 면허·자본금·사무실 보증금 등 자본성 지출은 별도로 뺌',
-  inputs: ['receipts_monthly', 'site_spend', 'fixed_costs', 'capital', 'acct_monthly', 'card_tx'],
-  fn: (receipts_monthly, site_spend, fixed_costs, capital, acct_monthly, card_tx) => {
-    const sum = (a, f) => a.reduce((t, r) => t + f(r), 0);
-    const N = (v) => Number(v) || 0;
-    const sc = (m) => sum(card_tx.filter((r) => r.owner_kind === '현장' && r.month === '2026-' + String(m).padStart(2, '0')), (r) => r.amount);
-    let cum = 0;
-    const last = Math.max(10, ...acct_monthly.map((r) => N(r.month)));
-    return d3.range(1, last + 1).map((m) => {
-      const ac = acct_monthly.find((r) => N(r.month) === m);
-      let inflow, site_out, fixed_out, other_out;
-      if (ac) {
-        inflow = N(ac.inflow); site_out = N(ac.site_pay) + sc(m); fixed_out = N(ac.payroll) + N(ac.office) + N(ac.loan) + N(ac.card); other_out = 0;
-      } else {
-        inflow = sum(receipts_monthly.filter((r) => r.month === m), (r) => r.amount);
-        site_out = sum(site_spend.filter((r) => r.month === m && r.site !== '본사사무실'), (r) => r.amount);
-        fixed_out = sum(fixed_costs.filter((r) => r.month === m && r.fixed), (r) => r.amount);
-        other_out = sum(fixed_costs.filter((r) => r.month === m && !r.fixed), (r) => r.amount);
-      }
-      const cap_out = sum(capital.filter((r) => Number(r.month) === m), (r) => Number(r.amount));
-      const op_net = inflow - site_out - fixed_out - other_out;
-      const net = op_net - cap_out;
-      if (m >= 4) cum += net;
-      return { month: m, inflow, site_out, fixed_out, other_out, cap_out, out: site_out + fixed_out + other_out + cap_out, op_net, net, cum: m >= 4 ? cum : null, partial: false, no_site: !ac && m <= 3 };
-    });
-  },
+  description: '고른 기간(올해 또는 최근 12개월)의 월별 입금과 출금, 기간 첫 달부터 누적 순현금(2026년 1~3월은 현장 실행비 자료가 없어 누적에서 뺌). 면허·자본금·사무실 보증금 등 자본성 지출은 별도',
+  inputs: ['receipts_monthly', 'fixed_costs', 'site_spend', 'acct_monthly', 'card_tx', 'capital'],
+  allYears: true,
+  fn: (...a) => fiCash(fiRows(FI.periods(), ...a)),
+});
+
+dash.calc('cashflow_fy', {
+  title: '올해 월별 현금흐름',
+  description: '고른 회계연도 1월~최근 마감월 현금흐름 (순익 계산용)',
+  inputs: ['receipts_monthly', 'fixed_costs', 'site_spend', 'acct_monthly', 'card_tx', 'capital'],
+  allYears: true,
+  fn: (...a) => fiCash(fiRows(FI.periods('fy'), ...a)),
 });
 
 dash.calc('pnl', {
-  title: '4월~최근 마감월 현금 기준 순익',
+  title: '올해 현금 기준 순익',
   description: '4월부터 최근 마감월까지(1~3월은 현장 실행비 자료가 없어 뺌) 입금 합계에서 현장 실행비, 본사 고정비, 일회성 지출을 차례로 뺀 영업 순익과, 거기서 면허 인수대금·자본금·사무실 보증금 등을 뺀 통장 증감',
-  inputs: ['cashflow'],
+  inputs: ['cashflow_fy'],
   fn: (cashflow) => {
-    const w = cashflow.filter((r) => r.month >= 4);
+    const w = cashflow.filter((r) => !r.no_site);
     const s = (k) => w.reduce((t, r) => t + r[k], 0);
     const inflow = s('inflow'), site = s('site_out'), fixed = s('fixed_out'), other = s('other_out'), cap = s('cap_out');
     const net = inflow - site - fixed - other;
@@ -633,7 +670,7 @@ dash.calc('pnl', {
       { step: '현장 실행비', amount: -site, kind: 'out' },
       { step: '본사 고정비', amount: -fixed, kind: 'out' },
       { step: '일회성 지출', amount: -other, kind: 'out' },
-      { step: '영업으로 남은 돈', amount: net, kind: 'total', margin: inflow ? net / inflow : null, monthly: net / w.length },
+      { step: '영업으로 남은 돈', amount: net, kind: 'total', margin: inflow ? net / inflow : null, monthly: w.length ? net / w.length : 0 },
       { step: '면허·자본금·사무실', amount: -cap, kind: 'out' },
       { step: '통장 증감', amount: net - cap, kind: 'total' },
     ];
@@ -645,7 +682,7 @@ dash.calc('fixed_major', {
   description: '고정비로 분류한 지출의 최근 3개월 월평균을 인건비·임대료 등 주요 항목별로 합산',
   inputs: ['fixed_costs'],
   fn: (fixed_costs) => {
-    const FL = Math.max(...fixed_costs.map((r) => Number(r.month))), F0 = FL - 2;
+    const FL = Math.max(1, ...fixed_costs.map((r) => Number(r.month))), F0 = FL - 2;
     const rec = fixed_costs.filter((r) => r.fixed && r.month >= F0 && r.month <= FL);
     const total = rec.reduce((t, r) => t + r.amount, 0) / 3;
     const names = Array.from(new Set(rec.map((r) => r.major)));
@@ -659,7 +696,7 @@ dash.calc('fixed_group', {
   description: '세부 항목별 최근 3개월 월평균과 1월부터 최근월까지 월평균',
   inputs: ['fixed_costs'],
   fn: (fixed_costs) => {
-    const FL = Math.max(...fixed_costs.map((r) => Number(r.month))), F0 = FL - 2;
+    const FL = Math.max(1, ...fixed_costs.map((r) => Number(r.month))), F0 = FL - 2;
     const fx = fixed_costs.filter((r) => r.fixed);
     const groups = Array.from(new Set(fx.map((r) => r.group)));
     return groups.map((g) => {
@@ -675,7 +712,7 @@ dash.calc('fixed_kpi', {
   description: '고정비 전체의 최근 3개월 월평균과 그중 인건비 비중',
   inputs: ['fixed_costs'],
   fn: (fixed_costs) => {
-    const FL = Math.max(...fixed_costs.map((r) => Number(r.month))), F0 = FL - 2;
+    const FL = Math.max(1, ...fixed_costs.map((r) => Number(r.month))), F0 = FL - 2;
     const rec = fixed_costs.filter((r) => r.fixed && r.month >= F0 && r.month <= FL);
     const total = rec.reduce((t, r) => t + r.amount, 0) / 3;
     const people = rec.filter((r) => r.major === '인건비').reduce((t, r) => t + r.amount, 0) / 3;
@@ -698,12 +735,13 @@ dash.calc('nonfixed', {
 dash.calc('cash_kpi', {
   title: '입금·남은 기성',
   description: '2026 입금 합계와 진행 현장의 계약·수령·남은 기성 합계',
-  inputs: ['receipts_2026', 'contracts'],
-  fn: (receipts_2026, contracts) => {
+  inputs: ['cashflow_fy', 'contracts'],
+  fn: (cf, contracts) => {
     const sum = (a, f) => a.reduce((t, r) => t + f(r), 0);
     const on = contracts.filter((r) => r.status === '진행');
+    const w = cf.filter((r) => r.inflow);
     return [{
-      received_2026: sum(receipts_2026, (r) => Number(r.received_2026)), sites_2026: receipts_2026.filter((r) => Number(r.received_2026) > 0).length,
+      received_cur: sum(cf, (r) => r.inflow), in_from: w.length ? w[0].month : null, in_to: w.length ? w[w.length - 1].month : null,
       contract_ongoing: sum(on, (r) => Number(r.contract)), received_ongoing: sum(on, (r) => Number(r.received)),
       remaining_ongoing: sum(on, (r) => Number(r.remaining)), n_ongoing: on.length,
       n_pipeline: contracts.filter((r) => r.status === '설계·계약 전' || r.status === '보류').length,
@@ -723,13 +761,13 @@ dash.calc('contract_table', {
 dash.calc('rev_year', {
   title: '연도별 매출',
   description: '연도별 계약 매출(공급가, VAT 별도) 합계와 현장 수. 2026년은 실제 입금액(VAT 포함)도 한 줄 더',
-  inputs: ['sites', 'receipts_2026'],
-  fn: (sites, receipts_2026) => {
+  inputs: ['sites', 'cashflow_fy'],
+  fn: (sites, cf) => {
     const sum = (a, f) => a.reduce((t, r) => t + f(r), 0);
     const ys = Array.from(new Set(sites.filter((r) => r.year).map((r) => Number(r.year)))).sort();
     const out = ys.map((y) => { const g = sites.filter((r) => Number(r.year) === y); return { year: String(y), amount: sum(g, (r) => Number(r.supply) || 0), count: g.length, basis: '계약' }; });
-    const got = receipts_2026.filter((r) => Number(r.received_2026) > 0);
-    out.push({ year: '2026', amount: sum(got, (r) => Number(r.received_2026)), count: got.length, basis: '입금' });
+    const inc = sum(cf, (r) => r.inflow);
+    if (inc) out.push({ year: String(FI.fy), amount: inc, count: cf.filter((r) => r.inflow).length, basis: '입금' });
     return out;
   },
 });
@@ -786,13 +824,13 @@ dash.calc('rev_year', {
     const ck = dash.data('cash_kpi');
     const c0 = ck.status === 'ok' && ck.data[0];
     document.querySelectorAll('[data-source="cash_kpi"]').forEach((el) => { el.classList.toggle('dash-skeleton', ck.status === 'loading'); el.textContent = c0 ? K(c0[el.dataset.field]) : '—'; });
-    fxEl('t-in').textContent = c0 ? `${c0.sites_2026}개 현장에서 입금 · 10/19 기준` : '—';
+    fxEl('t-in').textContent = c0 ? (c0.in_to ? `${c0.in_from}~${c0.in_to}월 · 회계 집계 기준` : '아직 입금 기록 없음') : '—';
     fxEl('t-rem').textContent = c0 ? `진행 ${c0.n_ongoing}개 현장 계약 ${K(c0.contract_ongoing)} 중 ${d3.format('.0%')(c0.received_ongoing / c0.contract_ongoing)} 수령` : '—';
     const fkL = dash.data('fixed_kpi'); const fL = fkL.status === 'ok' && fkL.data[0];
     const lead = fxEl('lead');
     lead.classList.toggle('dash-skeleton', k.status === 'loading' || ck.status === 'loading');
     lead.textContent = (r && c0 && fL)
-      ? `올해 입금 ${K(c0.received_2026)}, 지출 ${K(r.total_ytd)}(본사 지출 ${K(r.office_ytd)} + 현장 실행비 ${K(r.site_ytd)}). 진행 중인 ${c0.n_ongoing}개 현장에서 받을 기성이 ${K(c0.remaining_ongoing)} 남아 있고, 매달 나가는 고정비는 약 ${K(fL.monthly_fixed)}.`
+      ? `올해 입금 ${K(c0.received_cur)}, 지출 ${K(r.total_ytd)}(본사 지출 ${K(r.office_ytd)} + 현장 실행비 ${K(r.site_ytd)}). 진행 중인 ${c0.n_ongoing}개 현장에서 받을 기성이 ${K(c0.remaining_ongoing)} 남아 있고, 매달 나가는 고정비는 약 ${K(fL.monthly_fixed)}.`
       : ((k.status === 'error' || ck.status === 'error') ? '데이터를 불러오지 못했습니다.' : '—');
 
     // P&L waterfall
@@ -848,37 +886,37 @@ dash.calc('rev_year', {
       tl.attr('x', ml - 6).attr('y', (t) => y(t) + 4).attr('text-anchor', 'end').attr('fill', 'var(--color-fg-muted)');
       svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', ml).attr('x2', W).attr('y1', (t) => y(t)).attr('y2', (t) => y(t))
         .attr('stroke', (t) => t === 0 ? 'var(--cds-chart-axis)' : 'var(--cds-chart-grid)');
-      const x = d3.scaleBand(data.map((d) => d.month), [ml, W - 8]).padding(0.3);
+      const x = d3.scaleBand(data.map((d) => d.key), [ml, W - 8]).padding(0.3);
       const g = svg.append('g');
       const cols = [['site_out', dash.colors[1]], ['fixed_out', dash.colors[3]], ['other_out', 'var(--cds-chart-muted)'], ['cap_out', dash.colors[4]]];
       data.forEach((d) => {
         const op = d.partial ? 0.4 : 1;
-        g.append('rect').attr('x', x(d.month)).attr('width', x.bandwidth()).attr('y', y(d.inflow)).attr('height', Math.max(0, y(0) - y(d.inflow))).attr('rx', 3).attr('fill', dash.colors[0]).attr('opacity', op);
+        g.append('rect').attr('x', x(d.key)).attr('width', x.bandwidth()).attr('y', y(d.inflow)).attr('height', Math.max(0, y(0) - y(d.inflow))).attr('rx', 3).attr('fill', dash.colors[0]).attr('opacity', op);
         let acc = 0;
-        cols.forEach(([k, c]) => { const v = Math.max(0, d[k]); g.append('rect').attr('x', x(d.month)).attr('width', x.bandwidth()).attr('y', y(-acc)).attr('height', Math.max(0, y(-acc - v) - y(-acc))).attr('fill', c).attr('opacity', op); acc += v; });
+        cols.forEach(([k, c]) => { const v = Math.max(0, d[k]); g.append('rect').attr('x', x(d.key)).attr('width', x.bandwidth()).attr('y', y(-acc)).attr('height', Math.max(0, y(-acc - v) - y(-acc))).attr('fill', c).attr('opacity', op); acc += v; });
       });
       {
         const ns = data.filter((d) => d.no_site);
         if (ns.length) {
-          const bx0 = x(ns[0].month) - x.step() * x.paddingInner() / 2, bx1 = x(ns[ns.length - 1].month) + x.bandwidth() + x.step() * x.paddingInner() / 2;
+          const bx0 = x(ns[0].key) - x.step() * x.paddingInner() / 2, bx1 = x(ns[ns.length - 1].key) + x.bandwidth() + x.step() * x.paddingInner() / 2;
           const bg = svg.insert('g', ':first-child');
           bg.append('rect').attr('x', bx0).attr('width', bx1 - bx0).attr('y', mt).attr('height', H - mb - (mt)).attr('fill', 'var(--color-fg)').attr('opacity', 0.05);
           bg.append('rect').attr('x', bx0).attr('width', bx1 - bx0).attr('y', mt).attr('height', H - mb - (mt)).attr('fill', 'none').attr('stroke', 'var(--color-fg-muted)').attr('stroke-dasharray', '4 3').attr('opacity', 0.6);
           svg.append('text').attr('x', (bx0 + bx1) / 2).attr('y', mt + 12).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(bx1 - bx0 > 180 ? `${ns[0].month}~${ns[ns.length - 1].month}월 현장 실행비 자료 없음 (지출이 적게 잡힘)` : '현장 실행비 자료 없음');
         }
       }
-      const line = d3.line().x((d) => x(d.month) + x.bandwidth() / 2).y((d) => y(d.cum));
+      const line = d3.line().x((d) => x(d.key) + x.bandwidth() / 2).y((d) => y(d.cum));
       const ld = data.filter((d) => d.cum != null);
       svg.append('path').datum(ld).attr('d', line).attr('fill', 'none').attr('stroke', 'var(--color-fg)').attr('stroke-width', 2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
-      svg.append('g').selectAll('circle').data(ld).join('circle').attr('cx', (d) => x(d.month) + x.bandwidth() / 2).attr('cy', (d) => y(d.cum)).attr('r', 3).attr('fill', 'var(--color-fg)');
+      svg.append('g').selectAll('circle').data(ld).join('circle').attr('cx', (d) => x(d.key) + x.bandwidth() / 2).attr('cy', (d) => y(d.cum)).attr('r', 3).attr('fill', 'var(--color-fg)');
       const last = data[data.length - 1];
-      svg.append('text').attr('x', Math.min(W - 4, x(last.month) + x.bandwidth())).attr('y', y(last.cum) - 8).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--color-fg)').text('누적 ' + K(last.cum));
-      svg.append('g').selectAll('text').data(data).join('text').attr('x', (d) => x(d.month) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text((d) => d.month + '월' + (d.partial || d.no_site ? '*' : ''));
-      g.selectAll('.hit').data(data).join('rect').attr('class', 'hit').attr('x', (d) => x(d.month) - x.step() * 0.15).attr('width', x.step()).attr('y', mt).attr('height', H - mb - mt).attr('fill', 'transparent')
+      svg.append('text').attr('x', Math.min(W - 4, x(last.key) + x.bandwidth())).attr('y', y(last.cum) - 8).attr('text-anchor', 'end').attr('font-size', 11).attr('fill', 'var(--color-fg)').text('누적 ' + K(last.cum));
+      svg.append('g').selectAll('text').data(data).join('text').attr('x', (d) => x(d.key) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text((d) => d.lab + (d.partial || d.no_site ? '*' : ''));
+      g.selectAll('.hit').data(data).join('rect').attr('class', 'hit').attr('x', (d) => x(d.key) - x.step() * 0.15).attr('width', x.step()).attr('y', mt).attr('height', H - mb - mt).attr('fill', 'transparent')
         .on('mousemove', (ev, d) => {
           cftip.replaceChildren();
-          const hd = document.createElement('div'); hd.className = 'd'; hd.textContent = d.month + '월' + (d.partial ? ' (진행 중)' : '') + (d.no_site ? ' · 현장 실행비 미기록' : ''); cftip.append(hd);
-          [['입금', d.inflow, dash.colors[0]], ['현장 실행비', -d.site_out, dash.colors[1]], ['본사 고정비', -d.fixed_out, dash.colors[3]], ['일회성 지출', -d.other_out, 'var(--cds-chart-muted)'], ['면허·자본금·사무실', -(d.cap_out || 0), dash.colors[4]], ['영업 순현금', d.op_net, null], ['이달 통장 증감', d.net, null], ...(d.cum != null ? [['4월부터 누적', d.cum, null]] : [])].forEach(([n, v, c]) => {
+          const hd = document.createElement('div'); hd.className = 'd'; hd.textContent = d.y + '년 ' + d.month + '월' + (d.partial ? ' (진행 중)' : '') + (d.no_site ? ' · 현장 실행비 미기록' : ''); cftip.append(hd);
+          [['입금', d.inflow, dash.colors[0]], ['현장 실행비', -d.site_out, dash.colors[1]], ['본사 고정비', -d.fixed_out, dash.colors[3]], ['일회성 지출', -d.other_out, 'var(--cds-chart-muted)'], ['면허·자본금·사무실', -(d.cap_out || 0), dash.colors[4]], ['영업 순현금', d.op_net, null], ['이달 통장 증감', d.net, null], ...(d.cum != null ? [['누적', d.cum, null]] : [])].forEach(([n, v, c]) => {
             const l = document.createElement('div'); if (c) { const w = document.createElement('i'); w.className = 'sw'; w.style.background = c; l.append(w); }
             l.append(document.createTextNode(`${n} ${K(v)}`)); if (!c) l.style.fontWeight = '500'; cftip.append(l);
           });
@@ -902,7 +940,7 @@ dash.calc('rev_year', {
       ['pt-base', 'pt-inc', 'pt-tot'].forEach((id) => fxEl(id).classList.toggle('dash-skeleton', pm.status === 'loading' || pi.status === 'loading'));
       if (pm.status === 'ok' && pi.status === 'ok') {
         const all = Array.from(new Set(pm.data.map((r) => r.ym))).sort();
-        let months = per === 'y2026' ? all.filter((m) => m >= '2026-01') : all.slice(-Number(per));
+        let months = per === 'fy' ? all.filter((m) => m.slice(0, 4) === String(FI.fy)) : all.slice(-Number(per));
         const inM = (r) => months.includes(r.ym);
         const roleOk = (r) => rl === 'all' || r.role === rl;
         const P = pm.data.filter((r) => inM(r) && roleOk(r)), I = pi.data.filter((r) => inM(r) && roleOk(r));
@@ -981,13 +1019,13 @@ dash.calc('rev_year', {
         keys.forEach((k) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = k; b.textContent = k === 'pipe' ? '계약 전·보류' : k + '년'; b.classList.toggle('on', k === yr); seg.append(b); });
         const rows = (yr === 'pipe' ? S.filter((r) => !r.year) : S.filter((r) => String(r.year) === yr))
           .sort((a, c) => (c.status === '진행') - (a.status === '진행') || (Number(c.supply) || 0) - (Number(a.supply) || 0));
-        const sup = sum(rows, 'supply'), rc = sum(rows, 'received'), rm = sum(rows, 'remaining'), r26 = sum(rows, 'received_2026');
+        const sup = sum(rows, 'supply'), rc = sum(rows, 'received'), rm = sum(rows, 'remaining'), r26 = sum(rows, 'received_cur');
         const dn = rows.filter((r) => r.status === '완료' && Number(r.cost) && (Number(r.rev_for_profit) || Number(r.supply)));
         const dRev = d3.sum(dn, (r) => Number(r.rev_for_profit) || Number(r.supply)), dCost = d3.sum(dn, (r) => Number(r.cost));
         const mgTxt = dn.length ? ` · 원가 자료 있는 완료 ${dn.length}곳 마진 ${K(dRev - dCost)} (${d3.format('.1%')((dRev - dCost) / dRev)})` : '';
         fxEl('sy-note').textContent = yr === 'pipe'
           ? `설계 중이거나 보류된 현장 ${rows.length}곳 (계약 금액 미정)`
-          : `${yr}년 계약 ${rows.length}곳 · 매출(공급가) ${K(sup)}` + (rc ? ` · 수령 ${K(rc)}` : '') + (rm ? ` · 남은 기성 ${K(rm)}` : '') + (r26 ? ` · 그중 2026년 입금 ${K(r26)}` : '') + mgTxt;
+          : `${yr}년 계약 ${rows.length}곳 · 매출(공급가) ${K(sup)}` + (rc ? ` · 수령 ${K(rc)}` : '') + (rm ? ` · 남은 기성 ${K(rm)}` : '') + (r26 ? ` · 그중 ${FI.fy}년 입금 ${K(r26)}` : '') + mgTxt;
         const pick = dash.params().siteId;
         const f = (v) => (v == null || v === '' || Number(v) === 0 ? '-' : K(Number(v)));
         rows.forEach((r) => {
@@ -995,7 +1033,7 @@ dash.calc('rev_year', {
           const cost = Number(r.cost) || 0, rev = Number(r.rev_for_profit) || Number(r.supply) || 0;
           const done = r.status === '완료' && cost && rev;
           const mg = done ? `${K(rev - cost)} (${d3.format('.0%')((rev - cost) / rev)})` : (cost && rev ? `투입 ${d3.format('.0%')(cost / rev)}` : '-');
-          [r.site, r.status, r.contract_date || '', r.manager || '', f(r.supply), f(r.total), f(r.received), f(r.remaining), f(r.received_2026), cost ? K(cost) : '-', mg].forEach((v, k) => {
+          [r.site, r.status, r.contract_date || '', r.manager || '', f(r.supply), f(r.total), f(r.received), f(r.remaining), f(r.received_cur), cost ? K(cost) : '-', mg].forEach((v, k) => {
             const td = document.createElement('td'); td.textContent = v; if (k >= 4) td.className = 'n'; if (k === 1 || k === 2 || k === 3) td.style.color = 'var(--color-fg-muted)';
             if (k === 4) td.style.fontWeight = '500'; if (k === 7 && Number(r.remaining) > 0) td.style.color = 'var(--color-warn)';
             if (k === 10) td.style.color = done ? ((rev - cost) < 0 ? 'var(--color-bad)' : 'var(--color-ok)') : 'var(--color-fg-muted)';
@@ -1082,12 +1120,12 @@ dash.calc('rev_year', {
       const ml = (d3.max(tl.nodes(), (n) => n.getComputedTextLength()) || 30) + 8;
       tl.attr('x', ml - 6).attr('y', (t) => y(t) + 4).attr('text-anchor', 'end').attr('fill', 'var(--color-fg-muted)');
       g0.selectAll('line').data(ticks).join('line').attr('x1', ml).attr('x2', W).attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).attr('stroke', 'var(--cds-chart-grid)');
-      const x = d3.scaleBand(data.map((d) => d.month), [ml, W]).padding(0.18);
+      const x = d3.scaleBand(data.map((d) => d.key), [ml, W]).padding(0.18);
       const bw = x.bandwidth() / 2 - 1;
       const g = svg.append('g');
       const segs = [['site', dash.colors[1], '현장 실행비'], ['people', dash.colors[2], '인건비'], ['office', dash.colors[3], '본사 고정비'], ['other', 'var(--cds-chart-muted)', '일회성 지출']];
       data.forEach((d) => {
-        const op = d.partial ? 0.45 : 1, x0 = x(d.month);
+        const op = d.partial ? 0.45 : 1, x0 = x(d.key);
         g.append('rect').attr('x', x0).attr('width', bw).attr('y', y(d.inflow)).attr('height', Math.max(0, y(0) - y(d.inflow))).attr('rx', 2).attr('fill', dash.colors[0]).attr('opacity', op);
         let acc = 0;
         segs.forEach(([k, c]) => { const v = Math.max(0, d[k]); g.append('rect').attr('x', x0 + bw + 2).attr('width', bw).attr('y', y(acc + v)).attr('height', Math.max(0, y(acc) - y(acc + v))).attr('fill', c).attr('opacity', op); acc += v; });
@@ -1096,7 +1134,7 @@ dash.calc('rev_year', {
         g.append('rect').attr('x', x0 - x.step() * 0.09).attr('width', x.step()).attr('y', mt).attr('height', H - mb - mt).attr('fill', 'transparent')
           .on('mousemove', (ev) => {
             tip.replaceChildren();
-            const hd = document.createElement('div'); hd.className = 'd'; hd.textContent = d.month + '월' + (d.partial ? ' (진행 중)' : '') + (d.no_site ? ' · 현장 실행비 미기록' : ''); tip.append(hd);
+            const hd = document.createElement('div'); hd.className = 'd'; hd.textContent = d.y + '년 ' + d.month + '월' + (d.partial ? ' (진행 중)' : '') + (d.no_site ? ' · 현장 실행비 미기록' : ''); tip.append(hd);
             [['기성 입금', d.inflow, dash.colors[0]], ...segs.map(([k, c, n]) => [n, d[k], c]), ['지출 합계', d.out, null], ['이달 차액', d.net, null]].forEach(([n, v, c]) => {
               const l = document.createElement('div'); if (c) { const w = document.createElement('i'); w.className = 'sw'; w.style.background = c; l.append(w); } else l.style.fontWeight = '500';
               l.append(document.createTextNode(`${n} ${K(v)}`)); tip.append(l);
@@ -1111,7 +1149,7 @@ dash.calc('rev_year', {
       {
         const ns = data.filter((d) => d.no_site);
         if (ns.length) {
-          const bx0 = x(ns[0].month) - x.step() * x.paddingInner() / 2, bx1 = x(ns[ns.length - 1].month) + x.bandwidth() + x.step() * x.paddingInner() / 2;
+          const bx0 = x(ns[0].key) - x.step() * x.paddingInner() / 2, bx1 = x(ns[ns.length - 1].key) + x.bandwidth() + x.step() * x.paddingInner() / 2;
           const bg = svg.insert('g', ':first-child');
           bg.append('rect').attr('x', bx0).attr('width', bx1 - bx0).attr('y', mt - 4).attr('height', H - mb - (mt - 4)).attr('fill', 'var(--color-fg)').attr('opacity', 0.05);
           bg.append('rect').attr('x', bx0).attr('width', bx1 - bx0).attr('y', mt - 4).attr('height', H - mb - (mt - 4)).attr('fill', 'none').attr('stroke', 'var(--color-fg-muted)').attr('stroke-dasharray', '4 3').attr('opacity', 0.6);
@@ -1120,7 +1158,7 @@ dash.calc('rev_year', {
       }
       const step = W < 420 ? 2 : 1;
       svg.append('g').selectAll('text').data(data.filter((d, i) => i % step === 0)).join('text')
-        .attr('x', (d) => x(d.month) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text((d) => d.month + '월' + (d.no_site || d.partial ? '*' : ''));
+        .attr('x', (d) => x(d.key) + x.bandwidth() / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text((d) => d.lab + (d.no_site || d.partial ? '*' : ''));
     }
 
     // Sites
@@ -1252,7 +1290,7 @@ dash.calc('rev_year', {
     if (k.status === 'ok' && r) fxEl('cat-note').textContent = `1월~${r.through}월 합계 · '실제 지출 아님' 표시 항목 제외`;
     if (c.status === 'ok') c.data.forEach((d) => {
       const tr = document.createElement('tr');
-      const cells = [d.category, K(d.y2025), K(d.y2026), pct(d.change)];
+      const cells = [d.category, K(d.y_prev), K(d.y_cur), pct(d.change)];
       cells.forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; if (i) td.className = 'n'; if (i === 3 && d.change != null) td.classList.add(d.change > 0 ? 'up' : 'down'); tr.append(td); });
       ct.append(tr);
     });
@@ -1278,7 +1316,7 @@ dash.calc('rev_year', {
       const mx = d3.max(rv.data, (d) => d.amount) || 1;
       rv.data.forEach((d) => {
         const row = document.createElement('div'); row.className = 'brow';
-        const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = `${d.year}년 · ${d.count}건${d.basis === '입금' ? ' 입금' : ''}`;
+        const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = d.basis === '입금' ? `${d.year}년 · 입금` : `${d.year}년 · ${d.count}건`;
         const trk = document.createElement('div'); trk.className = 'trk';
         const b = document.createElement('div'); b.className = 'bar'; b.style.width = (d.amount / mx * 100) + '%'; b.style.background = d.basis === '입금' ? dash.colors[0] : dash.colors[2]; trk.append(b);
         const a = document.createElement('div'); a.className = 'amt'; a.textContent = K(d.amount);
