@@ -31,7 +31,7 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-outer-s
 .sec .d{font-size:13px;color:var(--sub);margin-bottom:14px}
 .story h2{font-size:22px}
 .story .d{font-size:14px}
-.cps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .cp{text-align:left;border:1px solid var(--line2);border-radius:14px;padding:14px;background:var(--soft);display:flex;flex-direction:column;gap:6px;position:relative;transition:border-color .15s,background .15s}
 .cp:hover{border-color:var(--sub)}
 .cp i{font-style:normal;font-size:26px;line-height:1}
@@ -90,6 +90,9 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-outer-s
 .dph{flex:none;width:64px;height:64px;border-radius:8px;background:center/cover no-repeat;margin-left:auto}
 .det-h{font-size:12.5px;color:var(--amber);font-weight:700;margin:14px 0 8px}
 .det-h:first-child{margin-top:0}
+#s4 .det-h{font-size:14px;color:var(--ink);margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+#s4 .d + .det-h{margin-top:12px}
+.det-n{font-size:12px;color:var(--accent);font-weight:600;margin-left:6px}
 .sub-g h4{font-size:12.5px;color:var(--accent);margin:14px 0 4px;font-weight:700}
 .sub-g h4:first-child{margin-top:0}
 .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -222,12 +225,13 @@ const PY = 3.3058;
 const CONCEPTS = [
   { id: 'pet', icon: '🐕', label: '반려견과 사는 집', desc: '미끄럽지 않은 바닥, 산책 후 발 씻는 현관, 마음껏 뛰는 마당', line: '반려견과 함께', det: ['antislip', 'petwash', 'fence'] },
   { id: 'kids', icon: '🧒', label: '아이가 자라는 집', desc: '다락 놀이 공간, 안전한 계단과 난간, 넉넉한 수납', line: '아이가 자라는', det: ['kidsafe', 'kidstore'], attic: true },
-  { id: 'retire', icon: '🌿', label: '은퇴 후 전원생활', desc: '1층 중심 생활, 텃밭과 작업실, 자녀가 머물 손님방', line: '은퇴 후 전원에서', det: ['garden'], lv: 'pas' },
+  { id: 'host', icon: '🍽', label: '손님과 취미가 있는 집', desc: '큰 식탁이 있는 거실, 자녀·손님이 머무는 방, 음악·영화·공방 취미실, 바비큐 데크', line: '손님과 취미가 머무는', det: ['deck', 'studio', 'store'] },
   { id: 'aging', icon: '🏡', label: '내 인생의 마지막 집', desc: '문턱 없는 집, 1층 침실·욕실, 나이 들어도 편한 동선', line: '오래도록 편안한', det: ['barrier', 'handrail', 'elev'], floors: 1 },
   { id: 'work', icon: '💻', label: '일하는 집', desc: '독립 작업실, 방음, 손님을 맞는 별도 출입구', line: '일과 삶이 함께하는', det: ['studio'] },
   { id: 'twogen', icon: '👨‍👩‍👧', label: '부모님과 함께 사는 집', desc: '세대별 현관·욕실, 1층 부모님 방', line: '세 세대가 함께하는', det: ['twogen'] },
   { id: 'weekend', icon: '🏕', label: '주말 세컨하우스', desc: '관리 쉬운 마감, 멀리서도 켜는 난방과 보안', line: '주말에 쉬어가는', det: ['remote'] },
-  { id: 'energy', icon: '🌞', label: '에너지 걱정 없는 집', desc: '난방비 거의 없는 패시브, 태양광, 여름 햇빛 차단', line: '에너지 걱정 없는', det: ['pv35', 'blind'], lv: 'cert' }
+  { id: 'smart', icon: '📱', label: '스마트한 집', desc: '조명 장면, 전동 커튼, 방별 온도를 휴대폰 하나로', line: '손끝으로 움직이는', det: ['remote', 'blind'] },
+  { id: 'energy', icon: '🌞', label: '에너지 걱정 없는 집', desc: '난방비 거의 없는 패시브, 태양광, 여름 햇빛 차단', line: '에너지 걱정 없는', det: ['pv7', 'blind'], lv: 'cert' }
 ];
 const STRUCTS = [
   { id: 'lw', label: '경량목구조', desc: '2×6 구조목 벽체. 단열 두께를 확보하기 쉽고 공사가 빠릅니다.', img: 'light_wood' },
@@ -239,7 +243,7 @@ const STRUCTS = [
 const LEVELS = [
   { id: 'low', step: '1단계', label: '저에너지주택', items: ['에너지절약설계기준 이상 단열', '로이 복층·삼중 창호', '기밀 n50 3.0 이하'], heat: 15 },
   { id: 'pas', step: '2단계', label: '패시브주택', items: ['외단열·열교 차단 디테일', '창호 Uw 0.8 · 기밀 n50 0.6', '열회수 환기장치(ERV)'], heat: 6 },
-  { id: 'cert', step: '3단계', label: '인증주택', items: ['2단계 성능 + PHI·PHIKO 인증', '에너지 계산·기밀 측정·인증 심사', '외부 전동 블라인드·열교 차단 캐노피 포함'], heat: 5 }
+  { id: 'cert', step: '3단계', label: '인증주택', items: ['2단계 성능 + PHI·PHIKO 인증', '에너지 계산·기밀 측정·인증 심사', '외부 전동 블라인드·캐노피 눈썹처마 포함'], heat: 5 }
 ];
 let CATS = [
   { id: 'roof', label: '지붕', opts: [{ id: 'alzinc', label: 'AL징크 (알루미늄 징크)', base: 1, kw: ['al징크', '알루미늄징크', '알루미늄 징크', '알루징크'] }, { id: 'rzinc', label: '리얼징크', kw: ['리얼징크', '티타늄징크'] }, { id: 'shingle', label: '이중그림자슁글', kw: ['슁글', '싱글'] }, { id: 'kmew', label: 'KMEW 세라믹지붕', kw: ['kmew', '케이뮤', '세라믹지붕'] }, { id: 'flat', label: '유럽 평기와', kw: ['평기와', '기와'] }, { id: 'span', label: '스패니쉬기와', kw: ['스패니쉬', '스페니쉬', 's기와'] }] },
@@ -249,29 +253,30 @@ let CATS = [
   { id: 'btile', label: '욕실 타일', opts: [{ id: 'p600', label: '600각 포세린 타일', base: 1, kw: ['600각', '600x600', '포세린'] }, { id: 'euro', label: '유럽식 타일', kw: ['유럽', '수입타일', '스페인'] }] },
   { id: 'bath', label: '욕실 도기·수전', opts: [{ id: 'bstd', label: '기본 도기·수전', base: 1, kw: ['양변기', '세면대', '도기'] }, { id: 'bhot', label: '호텔식 매립 수전', kw: ['매립', '수전'] }] }
 ];
+const DET_CATS = [['en', '에너지 절약'], ['eq', '설비'], ['in', '인테리어'], ['out', '외부 공사'], ['safe', '안전·평생 주택']];
 const DETAILS = [
-  { id: 'blind', label: '외부 전동 블라인드', desc: '여름 햇빛을 창 밖에서 막아 과열 방지' },
-  { id: 'canopy', label: '열교 차단 캔틸레버·캐노피', desc: '돌출부도 단열이 끊기지 않게' },
-  { id: 'pv35', label: '태양광 3.5kW', desc: '전기요금 누진 구간을 피하는 보조용. 일반 가정 사용량에 맞는 용량', g: 'pv' },
-  { id: 'pv7', label: '태양광 7kW', desc: '전기로 냉난방하는 집(복사냉난방)에 맞는 용량', g: 'pv' },
-  { id: 'rad', label: '복사냉난방', desc: '바닥·천장 복사 패널로 조용하게 냉난방. 히트펌프 방식', g: 'hvac' },
-  { id: 'geo', label: '지열 복사냉난방', desc: '땅속 열을 쓰는 지열 히트펌프 + 복사 냉난방', g: 'hvac' },
-  { id: 'evc', label: '전기차 충전기', desc: '주차장 완속 충전기와 전용 배선' },
-  { id: 'hidden', label: '무몰딩·히든도어', desc: '걸레받이·문선 없는 깔끔한 실내' },
-  { id: 'deck', label: '중정·데크', desc: '실내와 이어지는 외부 공간' },
-  { id: 'store', label: '빌트인 수납·다락 마감', desc: '붙박이장·다락 수납 공간' },
-  { id: 'antislip', label: '미끄럼 방지 바닥', desc: '반려견 관절을 지키는 바닥 마감', c: 'pet' },
-  { id: 'petwash', label: '현관 발 씻는 곳·펫 샤워', desc: '산책 후 바로 씻는 현관 수전', c: 'pet' },
-  { id: 'fence', label: '마당 펜스', desc: '마음 놓고 뛰어노는 울타리', c: 'pet' },
-  { id: 'kidsafe', label: '안전 계단·난간', desc: '틈 없는 난간, 미끄럼 방지 계단', c: 'kids' },
-  { id: 'kidstore', label: '아이 수납·놀이 다락', desc: '장난감·계절 옷 수납, 다락 놀이 공간', c: 'kids' },
-  { id: 'garden', label: '텃밭·작업 창고', desc: '텃밭 수전, 농기구 창고', c: 'retire' },
-  { id: 'barrier', label: '문턱 없는 집', desc: '단차 없는 바닥, 넓은 문과 복도', c: 'aging' },
-  { id: 'handrail', label: '안전 손잡이', desc: '욕실·복도·현관 손잡이', c: 'aging' },
-  { id: 'elev', label: '엘리베이터 자리', desc: '나중에 홈 엘리베이터를 놓을 공간', c: 'aging' },
-  { id: 'studio', label: '독립 작업실·방음', desc: '방음 작업실과 별도 출입구', c: 'work' },
-  { id: 'twogen', label: '세대 분리 현관·욕실', desc: '함께 살되 따로 쓰는 공간', c: 'twogen' },
-  { id: 'remote', label: '원격 난방·보안', desc: '멀리서도 켜는 난방, 방범 카메라', c: 'weekend' }
+  { id: 'blind', cat: 'en', label: '외부 전동 블라인드', desc: '여름 햇빛을 창 밖에서 막아 과열 방지' },
+  { id: 'canopy', cat: 'en', label: '캐노피 눈썹처마', desc: '창·현관 위로 비와 여름 햇빛을 막는 짧은 처마' },
+  { id: 'pv35', cat: 'en', label: '태양광 3.5kW', desc: '전기요금 누진 구간을 피하는 보조용. 일반 가정 사용량에 맞는 용량', g: 'pv' },
+  { id: 'pv7', cat: 'en', label: '태양광 7kW', desc: '전기로 냉난방하는 집(복사냉난방)에 맞는 용량', g: 'pv' },
+  { id: 'rad', cat: 'eq', label: '복사냉난방', desc: '바닥·천장 복사 패널로 조용하게 냉난방. 히트펌프 방식', g: 'hvac' },
+  { id: 'geo', cat: 'eq', label: '지열 복사냉난방', desc: '땅속 열을 쓰는 지열 히트펌프 + 복사 냉난방', g: 'hvac' },
+  { id: 'evc', cat: 'eq', label: '전기차 충전기', desc: '주차장 완속 충전기와 전용 배선' },
+  { id: 'hidden', cat: 'in', label: '무몰딩·히든도어', desc: '걸레받이·문선 없는 깔끔한 실내' },
+  { id: 'deck', cat: 'out', label: '중정·데크', desc: '실내와 이어지는 외부 공간' },
+  { id: 'store', cat: 'in', label: '빌트인 수납·다락 마감', desc: '붙박이장·다락 수납 공간' },
+  { id: 'antislip', cat: 'in', label: '미끄럼 방지 바닥', desc: '반려견 관절을 지키는 바닥 마감', c: 'pet' },
+  { id: 'petwash', cat: 'eq', label: '현관 발 씻는 곳·펫 샤워', desc: '산책 후 바로 씻는 현관 수전', c: 'pet' },
+  { id: 'fence', cat: 'out', label: '마당 펜스', desc: '마음 놓고 뛰어노는 울타리', c: 'pet' },
+  { id: 'kidsafe', cat: 'safe', label: '안전 계단·난간', desc: '틈 없는 난간, 미끄럼 방지 계단', c: 'kids' },
+  { id: 'kidstore', cat: 'in', label: '아이 수납·놀이 다락', desc: '장난감·계절 옷 수납, 다락 놀이 공간', c: 'kids' },
+  { id: 'garden', cat: 'out', label: '텃밭·작업 창고', desc: '텃밭 수전, 농기구 창고', c: 'host' },
+  { id: 'barrier', cat: 'safe', label: '문턱 없는 집', desc: '단차 없는 바닥, 넓은 문과 복도', c: 'aging' },
+  { id: 'handrail', cat: 'safe', label: '안전 손잡이', desc: '욕실·복도·현관 손잡이', c: 'aging' },
+  { id: 'elev', cat: 'safe', label: '엘리베이터 자리', desc: '나중에 홈 엘리베이터를 놓을 공간', c: 'aging' },
+  { id: 'studio', cat: 'in', label: '독립 작업실·방음', desc: '방음 작업실과 별도 출입구', c: 'work' },
+  { id: 'twogen', cat: 'safe', label: '세대 분리 현관·욕실', desc: '함께 살되 따로 쓰는 공간', c: 'twogen' },
+  { id: 'remote', cat: 'eq', label: '스마트홈 (IoT)', desc: '조명 장면 설정, 전동 커튼, 방별 온도 조절을 휴대폰으로 원격 제어하고 방범 카메라와 연동', c: 'weekend' }
 ];
 const EXTRA = [
   { sec: '본건물 외 필수 비용' },
@@ -399,11 +404,11 @@ function mainHtml() {
     <div class="cards c3">${LEVELS.map(l => `<button type="button" class="lvl" data-lv="${l.id}" aria-pressed="${S.lv === l.id}"><span class="s">${l.step}${rl === l.id ? '<span class="rec">추천</span>' : ''}</span><b>${esc(l.label)}</b><ul>${l.items.map(x => `<li>· ${esc(x)}</li>`).join('')}</ul></button>`).join('')}</div></section>
   <section class="sec" id="s3"><h2><span class="n">3</span>내외장재</h2><div class="d">사람사는집 스펙북의 대표 자재입니다. 처음 선택된 것이 기본 사양입니다.</div>
     ${CATS.map(cat => `<div class="cat"><h3>${esc(cat.label)}</h3><div class="cards c6">${cat.opts.map(o => `<button type="button" class="opt" data-cat="${cat.id}" data-o="${o.id}" aria-pressed="${S.fin[cat.id] === o.id}"><div class="ph"${phStyle(cat.id + '_' + o.id)}>${S.photos[cat.id + '_' + o.id] ? '' : esc(o.label)}</div><b>${esc(o.label)}${o.base ? '<span class="tag">기본</span>' : ''}</b></button>`).join('')}</div></div>`).join('')}</section>
-  <section class="sec story" id="s0"><h2>어떤 집을 꿈꾸세요?</h2><div class="d">우리 가족 이야기에 가까운 것을 골라 주세요. 여러 개를 골라도 됩니다. 고를 때마다 바로 아래 고급 디테일에서 어울리는 항목이 <span class="rec" style="margin:0">추천</span>으로 밝게 표시됩니다.</div>
+  <section class="sec story" id="s0"><h2><span class="n">4</span>어떤 집을 꿈꾸세요?</h2><div class="d">우리 가족 이야기에 가까운 것을 골라 주세요. 여러 개를 골라도 됩니다. 고를 때마다 바로 아래 고급 디테일에서 어울리는 항목이 <span class="rec" style="margin:0">추천</span>으로 밝게 표시됩니다.</div>
     <div class="cps">${CONCEPTS.map(c => `<button type="button" class="cp" data-cp="${c.id}" aria-pressed="${!!S.cp[c.id]}"><i>${c.icon}</i><b>${esc(c.label)}</b><small>${esc(c.desc)}</small></button>`).join('')}</div></section>
-  <section class="sec" id="s4"><h2><span class="n">4</span>고급 디테일</h2><div class="d">필요한 것만 여러 개 고를 수 있습니다.</div>
-    <div class="dets">${DETAILS.map(d => detBtn(d, rd[d.id])).join('')}</div></section>
-  <section class="sec" id="s5"><h2><span class="n">5</span>부대 비용 <span class="vat">공사비와 별도</span></h2>
+  <section class="sec" id="s4"><h2><span class="n">5</span>고급 디테일</h2><div class="d">필요한 것만 여러 개 고를 수 있습니다.</div>
+    ${DET_CATS.map(([k, n]) => { const ds = DETAILS.filter(d => d.cat === k); const on = ds.filter(d => S.det[d.id]).length; return `<div class="det-h">${esc(n)}${on ? ` <span class="det-n">${on}개 선택</span>` : ''}</div><div class="dets">${ds.map(d => detBtn(d, rd[d.id])).join('')}</div>`; }).join('')}</section>
+  <section class="sec" id="s5"><h2><span class="n">6</span>부대 비용 <span class="vat">공사비와 별도</span></h2>
     <div class="xguide"><b>건물 비용 외에 이 비용도 준비하셔야 해요.</b>일반적으로 건설사에서 안내하는 'OOO만원/평당'은 본 건물 건축비만을 말합니다. 아래 부대 비용은 현장마다, 건축주 상황마다 달라서 공사비에 포함되어 있지 않습니다. 평수에 맞춰 기본값을 넣어 두었으니, 아는 금액은 바꿔 넣어 보세요. (만원 단위 · 토지 구입비 별도)</div>
     <div class="sub-g">${EXTRA.map(it => it.sec ? `<h4>${esc(it.sec)}</h4>` : `<div class="row"><div class="l"><b>${esc(it.label)}</b><small>${esc(it.note)}</small>${it.key === 'etc_work' && hasRad() ? `<small class="okn">${S.det.geo ? '지열 복사냉난방' : '복사냉난방'}을 고르셔서 시스템에어컨은 따로 하지 않으셔도 됩니다.</small>` : ''}</div><div class="v"><input type="number" min="0" step="10" data-ex="${it.key}" value=""><span>만원</span></div></div>`).join('')}</div>
     <div class="xsum"><span>부대 비용 합계 (예상)</span><b id="exSum"></b></div>
@@ -430,7 +435,7 @@ function picked(c) {
     floors: [S.floors + '층', e3.attic ? '다락' : '', e3.base ? '지하' : ''].filter(Boolean).join(' + '),
     passive: S.lv === 'cert' ? '인증' : '미인증 (' + c.lv.label + ')', exterior: get('wall').label, roof: get('roof').label,
     fin: CATS.map(cat => `${cat.label} ${cat.opts.find(o => o.id === S.fin[cat.id]).label}`).join(' · '),
-    det: DETAILS.filter(d => S.det[d.id]).map(d => d.label).join(', '),
+    det: DET_CATS.map(([k, n]) => { const l = DETAILS.filter(d => d.cat === k && S.det[d.id]).map(d => d.label); return l.length ? n + ': ' + l.join(', ') : ''; }).filter(Boolean).join(' / '),
     story: activeCps().map(x => x.label).join(', ')
   };
 }
@@ -464,7 +469,7 @@ function formHtml(c) {
         <div class="f"><label>대지 면적</label><div class="un"><input type="number" id="fLand" value="${esc(f.land)}" placeholder="모르면 비워 두세요"><span>평</span></div></div></div>
       <div class="f"><label>예산 범위</label><input type="text" id="fBudget" value="${esc(f.budget)}" placeholder="예: 5억 ~ 6억 (토지 제외)"></div>
       <div class="f"><label>메뉴에서 고른 내용 <span style="font-weight:400;color:var(--muted)">(자동 반영)</span></label><div class="aus">
-        ${p.story ? auto('우리 집 이야기', p.story, 's0') : ''}${auto('희망 층수', p.floors, 'sb')}${auto('구조', c.st.label, 's1')}${auto('패시브 인증 여부', p.passive, 's2')}${auto('외장 스타일', p.exterior, 's3')}${auto('지붕', p.roof, 's3')}${p.det ? auto('고급 디테일', p.det, 's4') : ''}${c.ready ? auto('예상 공사비', '약 ' + man(c.build) + ' (부가세 별도)', 'sumWrap') : ''}${auto('부대 비용 (별도)', '약 ' + man(c.extra), 's5')}</div></div>
+        ${p.story ? auto('우리 집 이야기', p.story, 's0') : ''}${auto('희망 층수', p.floors, 'sb')}${auto('구조', c.st.label, 's1')}${auto('패시브 인증 여부', p.passive, 's2')}${auto('외장 스타일', p.exterior, 's3')}${auto('지붕', p.roof, 's3')}${auto('고급 디테일', p.det || '고르지 않음', 's4')}${c.ready ? auto('예상 공사비', '약 ' + man(c.build) + ' (부가세 별도)', 'sumWrap') : ''}${auto('부대 비용 (별도)', '약 ' + man(c.extra), 's5')}</div></div>
       <div class="f"><label>희망 착공 시기 *</label><select id="fTime"><option value="">(선택)</option>${times.map(t => `<option ${f.timing === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       <div class="f"><label>자유 문의 사항</label><textarea id="fMsg" rows="3" placeholder="원하시는 공간, 가족 구성, 궁금한 점을 자유롭게 적어 주세요.">${esc(f.msg)}</textarea></div>
       <div class="f"><label>개인정보 수집 및 이용 동의 *</label><div class="pv">(주)사람사는집종합건설은 건축 상담 신청 처리를 위해 아래와 같이 개인정보를 수집·이용합니다.<br>· 수집 항목: 성함, 연락처, 이메일, 현장 소재지, 대지·건축 관련 문의 내용<br>· 이용 목적: 건축 상담 연락, 견적·설계 안내<br>· 보유 기간: 상담 종료 후 1년 (요청 시 즉시 파기)<br>동의를 거부할 수 있으나, 거부 시 상담 신청이 제한됩니다.</div>
