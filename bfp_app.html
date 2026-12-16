@@ -401,6 +401,9 @@
   .cx-note { background: var(--amber-soft); border: 1px solid #6B5A35; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; } .cx-note p { margin: 0; flex: 1; min-width: 240px; } .cx-note b { color: var(--amber); }
   .cx-sec { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 8px; } .cx-sec h3 { font-size: 15px; margin: 0; } .cx-sec span { color: var(--muted); font-size: 13px; }
   .cx-todo { padding: 0; overflow: hidden; }
+  .cx-newbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--amber); color: #1F1E1D; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; font-size: 14px; animation: cxPulse 1.6s ease-in-out 3; } .cx-newbar b { font-size: 16px; } .cx-newbar .linkish { color: #1F1E1D; font-weight: 700; text-decoration: underline; }
+  @keyframes cxPulse { 50% { box-shadow: 0 0 0 6px rgba(224,176,90,.35); } }
+  .cx-isnew { box-shadow: inset 4px 0 0 var(--amber); background: rgba(224,176,90,.08); } .cx-newtag { font-style: normal; font-size: 11px; font-weight: 800; background: var(--amber); color: #1F1E1D; border-radius: 4px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
   .cx-trow { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--line); cursor: pointer; } .cx-trow:first-child { border-top: 0; } .cx-trow:hover { background: rgba(255,255,255,.03); }
   .cx-why { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; justify-self: start; } .cx-why.red { background: var(--red-soft); color: var(--red); } .cx-why.amber { background: var(--amber-soft); color: var(--amber); } .cx-why.blue { background: rgba(127,176,234,.15); color: #8DBBF0; } .cx-why.gray { background: rgba(255,255,255,.07); color: var(--muted); }
   .cx-who { min-width: 0; } .cx-who b { font-size: 15px; } .cx-who .st { margin-left: 6px; } .cx-who > div { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1306,7 +1309,7 @@
 <body>
 
 
-<script>const APP_VER = '2.5', APP_DATE = '2026.12.14';
+<script>const APP_VER = '2.6', APP_DATE = '2026.12.16';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1339,8 +1342,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUx
 <script>const GOOGLE_CLIENT_ID = '573053436430-btlompn2ojv7h4qviandnb4b9p41410j.apps.googleusercontent.com';
 const TOKEN_KEY = 'bfp_app_token';
 const SITE_KEY = 'bfp_app_site';
-const TAB_LABEL = { all: '전체현황', cx: '고객상담', design: '설계', est: '견적', info: '현장정보', site: '시공관리', card: '법인카드', board: '현장재정', fin: '재정현황', detail: '회사디테일', inv: '창고·장비', labor: '인원출역' };
-const TAB_ORDER = ['all', 'cx', 'design', 'est', 'info', 'site', 'labor', 'payreq', 'card', 'board', 'fin', 'detail', 'inv', 'sikgu', 'master'];
+const TAB_LABEL = { all: '전체현황', cx: '고객상담', design: '설계', est: '견적', rev: '견적 검토', info: '현장정보', site: '시공관리', card: '법인카드', board: '현장재정', fin: '재정현황', detail: '회사디테일', inv: '창고·장비', labor: '인원출역' };
+const TAB_ORDER = ['all', 'cx', 'design', 'est', 'rev', 'info', 'site', 'labor', 'payreq', 'card', 'board', 'fin', 'detail', 'inv', 'sikgu', 'master'];
 const TAB_GROUPS = { cx: '상담·설계', info: '시공', payreq: '재정', detail: '회사' };
 const EXT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 
@@ -1365,7 +1368,7 @@ function getToken() {
   return t;
 }
 
-const API_READ = /^(me|dyk|ov_site|ov_all|rp_list|rp_get|sc_get|si_list|sb_list|dt_list|pf_get|st_get|fb_board|fb_done|lb_data|ci_list|ci_signs|cm_list|cr_list|cr_all|cr_meta|cr_history|cx_list|cx_meta|cx_logs|ds_get|ds_meta|ca_list|iv_list|vw_list|oa_list|rp_sign_get|dc_list|cx_brief|dx_get|ev_list|ev_targets)$/;
+const API_READ = /^(me|dyk|ov_site|ov_all|rp_list|rp_get|sc_get|si_list|sb_list|dt_list|pf_get|st_get|fb_board|fb_done|es_bench|es_list|lb_data|ci_list|ci_signs|cm_list|cr_list|cr_all|cr_meta|cr_history|cx_list|cx_meta|cx_logs|ds_get|ds_meta|ca_list|iv_list|vw_list|oa_list|rp_sign_get|dc_list|cx_brief|dx_get|ev_list|ev_targets)$/;
 const API_FILE_READ = /^(ci_file|rp_photo|rp_photos|rp_daily|iv_photo|si_photo|sb_photo|dt_file|pf_file|ca_file|ca_files|cr_file|cx_file|cx_analyze|dc_view|sc_preview|dx_file|dx_ifc_get|cx_fu_draft)$/;
 const AC = { mem: {}, flight: {}, pending: false, timer: null };
 function acKey(body) {
@@ -1411,7 +1414,7 @@ function acFetch(body, k) {
 }
 function acSafe() {
   const a = document.activeElement;
-  return !$('sheetWrap') && !document.querySelector('.lightbox') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !CR.busy && !['board', 'est'].includes(S.tab);
+  return !$('sheetWrap') && !document.querySelector('.lightbox') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !CR.busy && !['board', 'est'].includes(S.tab) && !(S.tab === 'rev' && (ES.doc || Object.keys(ES.edits).length));
 }
 function acRefreshUi() {
   AC.pending = true;
@@ -1430,7 +1433,7 @@ function acRefreshUi() {
 function acResetStates() {
   OV.site = null; OV.allAt = 0; FB.board = null; IV.loaded = false; SI.site = null; DT.loaded = false; LB.data = null; LB.key = '';
   CI.data = null; VW.site = null; SC.site = null; PF.site = null; ST.site = null; CA.reload = true; RP.site = null; DS.site = null;
-  CR.site = null; CR.allAt = 0; OA.loaded = false;
+  CR.site = null; CR.allAt = 0; OA.loaded = false; ES.b = null; ES.list = null;
 }
 async function api(body) {
   const act = String(body.action || '');
@@ -1567,7 +1570,7 @@ function selectTab(t) {
   S.tab = t;
   $('tabs').querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   if ($('dxTree')) $('dxTree').hidden = t !== 'design';
-  $('sitePickWrap').hidden = ['cx', 'all', 'detail', 'card', 'est', 'inv', 'labor', 'fin'].includes(t);
+  $('sitePickWrap').hidden = ['cx', 'all', 'detail', 'card', 'est', 'rev', 'inv', 'labor', 'fin'].includes(t);
   renderTab();
 }
 
@@ -1583,6 +1586,7 @@ function renderTab() {
   if (S.tab === 'inv') return renderInvTab();
   if (S.tab === 'labor') return renderLaborTab();
   if (S.tab === 'est') return renderEstTab();
+  if (S.tab === 'rev') return renderRevTab();
   if (S.tab === 'design') return renderDesignTab();
   if (S.tab === 'site') return renderSiteTab();
   if (S.tab === 'cx') return renderCxTab();
@@ -1653,6 +1657,281 @@ async function renderEstTab() {
     if (S.tab !== 'est') return;
   }
   fbFrame(fbDoc(FB.estHtml, null));
+}
+
+const ES = { b: null, view: 'bench', sel: null, list: null, doc: null, id: '', fixSite: '', txn: null, txnG: '', edits: {} };
+const ES_MAP = [['G01', /가설/], ['G02', /토지정|철근|콘크리트|토공|기초|RC/i], ['G05', /내부도어|중문/], ['G04', /창호|외부도어|현관/], ['G03', /목구조|골조|철물/], ['G06', /기밀|방수|환기/], ['G07', /단열|흡음/], ['G08', /외장/], ['G09', /지붕|금속|유리/], ['G10', /내부구조|내장|목공|방통/], ['G11', /타일|석공/], ['G14', /도기|수전/], ['G15', /설비|배관|전기|보일러/], ['G12', /도장|도배|필름/], ['G13', /바닥|마루/], ['G17', /현장경비|현장관리/], ['G18', /일반관리|이윤|본사/], ['G16', /기타|외부|관로|옵션|추가|부대|조경|가구/]];
+function esMapG(n) { const t = String(n || '').replace(/\s/g, ''); const h = ES_MAP.find(m => m[1].test(t)); return h ? h[0] : 'G99'; }
+const esMan = n => Math.round((Number(n) || 0) / 10000).toLocaleString('ko-KR');
+const esPct = (x, d = 0) => x == null || !isFinite(x) ? '-' : (x * 100).toFixed(d) + '%';
+const esGName = g => (ES.b.groups.find(x => x[0] === g) || [g, g])[1];
+const ES_WORK = g => !['G17', 'G18', 'G99'].includes(g);
+
+async function renderRevTab() {
+  if (!ES.b) {
+    $('main').innerHTML = '<div class="loading">과거 실행 자료를 불러오는 중...</div>';
+    try { ES.b = await api({ action: 'es_bench' }); } catch (e) { $('main').innerHTML = `<div class="panel empty"><h3>불러오지 못했습니다</h3>${esc(e.message)}</div>`; return; }
+    if (S.tab !== 'rev') return;
+    if (!ES.sel) ES.sel = new Set(ES.b.sites.filter(s => s.done).map(s => s.id));
+  }
+  if (!ES.b.ceo) ES.view = 'bench';
+  const nav = ES.b.ceo ? `<div class="subnav">${[['bench', '단가 보정 기준표'], ['review', '견적 검토'], ['fix', '실행 바로잡기']].map(([k, l]) => `<button class="chip" data-esv="${k}" aria-pressed="${ES.view === k}">${l}</button>`).join('')}</div>` : '';
+  $('main').innerHTML = `<div class="es">${nav}<div id="esBody"></div></div>`;
+  document.querySelectorAll('[data-esv]').forEach(b => b.onclick = () => { ES.view = b.dataset.esv; renderRevTab(); });
+  if (ES.view === 'bench') esBenchView();
+  else if (ES.view === 'review') esReviewView();
+  else esFixView();
+}
+
+function esStats(sites) {
+  const out = {};
+  const direct = s => Object.keys(s.g).filter(ES_WORK).reduce((a, k) => a + s.g[k].exe, 0);
+  ES.b.groups.forEach(([g]) => {
+    const r = [], p = [], per = {};
+    sites.forEach(s => {
+      const x = s.g[g]; if (!x) return;
+      if (x.est > 0 && s.done) { r.push(x.exe / x.est); per[s.id] = { ratio: x.exe / x.est }; }
+      if (s.py > 0 && x.exe > 0) { p.push(x.exe / s.py); per[s.id] = Object.assign(per[s.id] || {}, { py: x.exe / s.py }); }
+    });
+    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    out[g] = { n: r.length, avg: avg(r), min: r.length ? Math.min(...r) : null, max: r.length ? Math.max(...r) : null, pn: p.length, py: avg(p), per };
+  });
+  const sh = sites.filter(s => s.g.G17 && direct(s) > 0).map(s => s.g.G17.exe / direct(s));
+  out.G17.share = sh.length ? sh.reduce((a, b) => a + b, 0) / sh.length : null;
+  return out;
+}
+
+function esSiteChips() {
+  return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">${ES.b.sites.map(s => `<button class="chip" data-ess="${esc(s.id)}" aria-pressed="${ES.sel.has(s.id)}">${esc(s.name)}<span class="cr-sub" style="margin-left:4px">${s.done ? '완공' : '진행 중'}${s.py ? ' · ' + s.py + '평' : ''}</span></button>`).join('')}</div>`;
+}
+function esBindChips(again) {
+  document.querySelectorAll('[data-ess]').forEach(b => b.onclick = () => { const id = b.dataset.ess; ES.sel.has(id) ? ES.sel.delete(id) : ES.sel.add(id); again(); });
+}
+
+function esBenchView() {
+  const sites = ES.b.sites.filter(s => ES.sel.has(s.id));
+  const st = esStats(sites), T = ES.b.target;
+  const rows = ES.b.groups.filter(([g]) => g !== 'G99' && g !== 'G18').map(([g, n]) => {
+    const x = st[g];
+    const adj = x.avg != null ? x.avg / T - 1 : null;
+    const cls = adj == null ? '' : adj > 0.05 ? 'color:var(--red)' : adj < -0.05 ? 'color:var(--accent)' : '';
+    return `<tr><td style="white-space:nowrap">${esc(n)}</td><td class="n">${x.n ? esPct(x.avg) : '-'}</td><td class="n cr-sub">${x.n ? `${esPct(x.min)}~${esPct(x.max)} (${x.n})` : ''}</td>
+      <td class="n" style="${cls};font-weight:700">${adj == null ? '-' : (adj > 0 ? '+' : '') + esPct(adj)}</td><td class="n">${x.py != null ? esMan(x.py) : '-'}</td>
+      ${sites.map(s => { const p = x.per[s.id]; return `<td class="n cr-sub">${p ? (p.ratio != null ? esPct(p.ratio) : '') + (p.py != null ? `<br>${esMan(p.py)}` : '') : ''}</td>`; }).join('')}</tr>`;
+  }).join('');
+  $('esBody').innerHTML = `<div class="panel" style="padding:16px">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">공종별 단가 보정 기준</h3><button class="btn ghost sm" id="esXls">엑셀로 내려받기</button></div>
+    <div class="hint">비교 현장을 눌러 넣고 뺄 수 있습니다. 실행율은 견적이 있는 완공·정산 현장만, 평당 실행은 진행 중 현장도 포함(진행 중은 아직 덜 쓴 금액).</div>
+    ${esSiteChips()}
+    <div class="table-scroll"><table class="dx-tbl"><thead><tr><th>공종</th><th class="n">실행율</th><th class="n">범위(현장수)</th><th class="n">마진 ${Math.round((1 - T) * 100)}% 위한 견적 보정</th><th class="n">평당 실행(만원)</th>${sites.map(s => `<th class="n">${esc(s.name)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="hint">보정 = 실행율 ÷ ${T} − 1. 빨강은 견적을 올려야 하는 공종, 초록은 낮춰도 되는 공종. 현장경비는 견적에 따로 잡히지 않아 직접 실행의 ${esPct(st.G17.share, 1)} 수준으로 참고.${ES.b.at ? ` · 지출 동기화 ${esc(ES.b.at)}` : ''}</div></div>`;
+  esBindChips(esBenchView);
+  $('esXls').onclick = () => esBenchXls(sites, st);
+}
+
+async function esBenchXls(sites, st) {
+  try {
+    await drLib();
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('단가 보정 기준표');
+    ws.addRow(['공종코드', '공종', '현장수', '평균 실행율', '최소', '최대', '마진15% 위한 견적 보정', '평당 실행(원)'].concat(sites.map(s => s.name + ' 실행율')).concat(sites.map(s => s.name + ' 평당 실행')));
+    ES.b.groups.filter(([g]) => g !== 'G99' && g !== 'G18').forEach(([g, n]) => {
+      const x = st[g];
+      ws.addRow([g, n, x.n, x.avg, x.min, x.max, x.avg != null ? x.avg / ES.b.target - 1 : null, x.py != null ? Math.round(x.py) : null]
+        .concat(sites.map(s => (x.per[s.id] || {}).ratio ?? null)).concat(sites.map(s => (x.per[s.id] || {}).py != null ? Math.round(x.per[s.id].py) : null)));
+    });
+    ws.addRow([]);
+    ws.addRow(['비교 현장']);
+    sites.forEach(s => ws.addRow([s.id, s.name, s.status, s.type, s.struct, s.py, s.supply, s.exe]));
+    ws.getRow(1).font = { bold: true };
+    [4, 5, 6, 7].forEach(c => ws.getColumn(c).numFmt = '0.0%');
+    ws.getColumn(8).numFmt = '#,##0';
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf])); a.download = '단가보정기준표_' + new Date().toISOString().slice(0, 10) + '.xlsx'; a.click();
+  } catch (e) { toast(e.message); }
+}
+
+async function esReviewView() {
+  if (ES.doc) return esEditor();
+  if (!ES.list) {
+    $('esBody').innerHTML = '<div class="loading">불러오는 중...</div>';
+    try { ES.list = (await api({ action: 'es_list' })).list; } catch (e) { $('esBody').innerHTML = `<div class="panel empty">${esc(e.message)}</div>`; return; }
+  }
+  $('esBody').innerHTML = `<div class="panel" style="padding:16px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn">견적서 엑셀 올리기<input type="file" id="esFile" accept=".xlsx" hidden></label><button class="btn ghost" id="esNew">직접 입력</button></div>
+    <div class="hint">공무팀장님 견적서(공종별 집계표)를 올리면 공종별로 과거 실행과 비교합니다. 대표님만 보입니다.</div>
+    ${ES.list.length ? `<table class="dx-tbl" style="margin-top:14px"><thead><tr><th>현장</th><th class="n">평수</th><th class="n">공급가(만원)</th><th>저장</th><th></th></tr></thead><tbody>${ES.list.map(o => `<tr><td><button class="linkish" data-eso="${esc(o.id)}">${esc(o.name || '(이름 없음)')}</button>${o.memo ? `<div class="cr-sub">${esc(o.memo.slice(0, 60))}</div>` : ''}</td><td class="n">${o.py || ''}</td><td class="n">${esMan(o.supply)}</td><td class="cr-sub">${esc(o.at)}</td><td><button class="linkish" data-esd="${esc(o.id)}">삭제</button></td></tr>`).join('')}</tbody></table>` : '<div class="hint" style="margin-top:14px">저장된 검토가 없습니다.</div>'}</div>`;
+  $('esNew').onclick = () => { ES.id = ''; ES.doc = { name: '', py: 0, supply: 0, struct: '', grade: '', memo: '', lines: ES.b.groups.filter(([g]) => ES_WORK(g)).map(([g, n]) => ({ name: n, amount: 0, g })) }; esEditor(); };
+  $('esFile').onchange = e => { const f = e.target.files[0]; if (f) esUpload(f); };
+  document.querySelectorAll('[data-eso]').forEach(b => b.onclick = async () => {
+    try { const d = await api({ action: 'es_get', id: b.dataset.eso }); ES.id = d.id; ES.doc = d.doc; esEditor(); } catch (e) { toast(e.message); }
+  });
+  document.querySelectorAll('[data-esd]').forEach(b => b.onclick = async () => {
+    if (!confirm('이 검토를 삭제할까요?')) return;
+    try { await api({ action: 'es_del', id: b.dataset.esd }); ES.list = null; esReviewView(); } catch (e) { toast(e.message); }
+  });
+}
+
+function esCell(v) {
+  if (v == null) return '';
+  if (typeof v === 'object') { if (v.result != null) return v.result; if (v.richText) return v.richText.map(t => t.text).join(''); if (v.text != null) return v.text; if (v instanceof Date) return v.toISOString().slice(0, 10); return ''; }
+  return v;
+}
+function esSheets(wb) {
+  return wb.worksheets.map(ws => { const rows = []; ws.eachRow({ includeEmpty: true }, (r, i) => { const a = []; r.eachCell({ includeEmpty: true }, (c, j) => { a[j - 1] = esCell(c.value); }); rows[i - 1] = a; }); return { name: ws.name, rows: rows.map(r => r || []) }; });
+}
+function esParse(sheets) {
+  const num = v => typeof v === 'number' ? v : Number(String(v ?? '').replace(/[^\d.\-]/g, '')) || 0;
+  const txt = v => String(v ?? '').replace(/\s/g, '');
+  let best = null;
+  sheets.forEach(sh => {
+    sh.rows.forEach((r, i) => {
+      const nc = r.findIndex(v => /^공종(명)?$/.test(txt(v)));
+      if (nc < 0) return;
+      let ac = r.findIndex((v, j) => j > nc && /^(합계|금액|공사금액)$/.test(txt(v)));
+      if (ac < 0) return;
+      const lines = [];
+      for (let k = i + 1; k < sh.rows.length; k++) {
+        const row = sh.rows[k] || [], name = String(row[nc] ?? '').trim();
+        if (/^합계|^총계|직접공사비/.test(txt(name))) break;
+        const amt = num(row[ac]);
+        if (!name || /소계|^계$/.test(txt(name))) continue;
+        if (amt) lines.push({ name, amount: Math.round(amt), g: esMapG(name) });
+      }
+      if (lines.length >= 5 && (!best || lines.length > best.lines.length)) best = { sheet: sh.name, lines };
+    });
+  });
+  if (!best) return null;
+  const flat = sheets.map(sh => sh.rows.map(r => r.map(v => String(v ?? '')).join(' ')).join('\n')).join('\n');
+  const m = flat.match(/기준면적\s*:?\s*([\d.]+)\s*평/) || flat.match(/연면적[^\n]*?([\d.]+)\s*평/);
+  let supply = 0;
+  sheets.forEach(sh => sh.rows.forEach(r => { if (r.some(v => /^공급가(액)?$/.test(txt(v)))) { const n = r.map(num).filter(x => x > 1e7); if (n.length && !supply) supply = Math.max(...n); } }));
+  let name = '';
+  sheets.forEach(sh => sh.rows.forEach(r => { if (name) return; const j = r.findIndex(v => /^현장명[:：]?/.test(txt(v))); if (j < 0) return; const own = txt(r[j]).replace(/^현장명[:：]?/, ''); name = own ? String(r[j]).replace(/^\s*현\s*장\s*명\s*[:：]?\s*/, '') : String(r.slice(j + 1).find(v => String(v ?? '').trim()) || ''); }));
+  return { name: name.trim().slice(0, 40), py: m ? Number(m[1]) : 0, supply, lines: best.lines, sheet: best.sheet };
+}
+async function esUpload(f) {
+  $('esBody').innerHTML = '<div class="loading">견적서를 읽는 중...</div>';
+  try {
+    await drLib();
+    const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer());
+    const sheets = esSheets(wb);
+    let doc = esParse(sheets);
+    if (!doc) {
+      $('esBody').innerHTML = '<div class="loading">집계표 모양이 달라 AI로 읽는 중...</div>';
+      const text = sheets.map(sh => '## ' + sh.name + '\n' + sh.rows.slice(0, 150).map(r => r.slice(0, 14).map(v => String(v ?? '')).join('\t').replace(/\t+$/, '')).filter(Boolean).join('\n')).join('\n\n');
+      doc = (await api({ action: 'es_ai', text: text.slice(0, 60000) })).doc;
+      doc.lines = (doc.lines || []).map(l => ({ name: l.name, amount: Math.round(Number(l.amount) || 0), g: /^G\d\d$/.test(l.g) ? l.g : esMapG(l.name) }));
+    }
+    doc.name = doc.name || f.name.replace(/\.xlsx$/i, '');
+    doc.file = f.name; doc.struct = doc.struct || ''; doc.grade = doc.grade || ''; doc.memo = '';
+    ES.id = ''; ES.doc = doc; esEditor();
+  } catch (e) { toast(e.message); ES.doc = null; esReviewView(); }
+}
+
+function esCalc(doc) {
+  const sites = ES.b.sites.filter(s => ES.sel.has(s.id)), st = esStats(sites), T = ES.b.target;
+  const by = {};
+  doc.lines.forEach(l => { if (!l.amount) return; (by[l.g] = by[l.g] || { est: 0 }).est += Number(l.amount) || 0; });
+  const rows = Object.keys(by).sort().map(g => {
+    const x = st[g] || {}, est = by[g].est;
+    let exp = null, how = '';
+    if (x.n) { exp = est * x.avg; how = '실행율'; }
+    else if (x.py != null && doc.py) { exp = x.py * doc.py; how = '평당'; }
+    const byPy = x.py != null && doc.py ? x.py * doc.py : null;
+    return { g, est, exp, how, byPy, ratio: x.avg, n: x.n, mg: exp != null && est ? 1 - exp / est : null, need: exp != null ? exp / T : null, work: ES_WORK(g) };
+  });
+  const work = rows.filter(r => r.work);
+  const est = work.reduce((a, r) => a + r.est, 0), exp = work.reduce((a, r) => a + (r.exp ?? r.est), 0);
+  const fee = st.G17.share != null ? exp * st.G17.share : 0;
+  const oth = rows.filter(r => !r.work).reduce((a, r) => a + r.est, 0);
+  return { rows, est, exp, fee, oth, share: st.G17.share, sites };
+}
+
+function esEditor() {
+  const d = ES.doc, c = esCalc(d);
+  const tone = m => m == null ? '' : m < 0.10 ? 'color:var(--red)' : m > 0.30 ? 'color:var(--amber)' : 'color:var(--accent)';
+  const total = c.exp + c.fee, mgAll = d.supply ? 1 - total / d.supply : null;
+  const gOpt = g => ES.b.groups.map(([k, n]) => `<option value="${k}" ${k === g ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  $('esBody').innerHTML = `<div class="panel" style="padding:16px">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button class="linkish" id="esBack">← 목록</button><div style="display:flex;gap:6px"><button class="btn ghost sm" id="esSaveAs" ${ES.id ? '' : 'hidden'}>새로 저장</button><button class="btn sm" id="esSave">저장</button></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0">
+      <div class="f"><label for="esName">현장명</label><input type="text" id="esName" value="${esc(d.name || '')}"></div>
+      <div class="f"><label for="esPy">기준 평수</label><input id="esPy" type="number" step="0.1" value="${d.py || ''}"></div>
+      <div class="f"><label for="esSup">공급가(원)</label><input id="esSup" type="number" value="${d.supply || ''}"></div>
+      <div class="f"><label for="esSt">구조</label><input type="text" id="esSt" value="${esc(d.struct || '')}" placeholder="예: 2x6 경목"></div>
+      <div class="f"><label for="esGr">등급</label><input type="text" id="esGr" value="${esc(d.grade || '')}" placeholder="예: 패시브 인증"></div>
+    </div>
+    <div class="hint">비교 현장</div>${esSiteChips()}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0 14px">
+      ${[['직접공사 견적', esMan(c.est) + '만'], ['예상 실행(직접)', esMan(c.exp) + '만'], ['현장경비 예상', esMan(c.fee) + '만' + (c.share != null ? ` (${esPct(c.share, 1)})` : '')], ['공종 마진', esPct(c.est ? 1 - c.exp / c.est : null, 1)], ['공급가 대비 남는 몫(본사비·이윤)', mgAll == null ? '공급가 입력' : esPct(mgAll, 1)], ['평당 공급가', d.supply && d.py ? esMan(d.supply / d.py) + '만' : '-']]
+        .map(([k, v]) => `<div class="card" style="padding:10px 12px;margin:0"><div class="cr-sub">${k}</div><b style="font-size:18px">${v}</b></div>`).join('')}
+    </div>
+    <div class="table-scroll"><table class="dx-tbl"><thead><tr><th>공종</th><th class="n">견적(만원)</th><th class="n">과거 실행율</th><th class="n">예상 실행</th><th class="n">예상 마진</th><th class="n">마진 15% 견적</th><th class="n">차이</th><th class="n">평당 기준 실행</th></tr></thead><tbody>
+      ${c.rows.map(r => `<tr><td style="white-space:nowrap">${esc(esGName(r.g))}</td><td class="n">${esMan(r.est)}</td><td class="n cr-sub">${r.n ? esPct(r.ratio) + ` (${r.n})` : '-'}</td><td class="n">${r.exp != null ? esMan(r.exp) + (r.how === '평당' ? '<span class="cr-sub">*</span>' : '') : '-'}</td>
+        <td class="n" style="${r.work ? tone(r.mg) : ''};font-weight:700">${r.work ? esPct(r.mg) : ''}</td><td class="n">${r.work && r.need != null ? esMan(r.need) : ''}</td><td class="n" style="${r.need != null && r.need > r.est ? 'color:var(--red)' : ''}">${r.work && r.need != null ? (r.need > r.est ? '+' : '') + esMan(r.need - r.est) : ''}</td><td class="n cr-sub">${r.byPy != null ? esMan(r.byPy) : ''}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="hint">예상 실행 = 견적 × 비교 현장 실행율 평균. *는 실행율 자료가 없어 평당 실행으로 추정. 빨강 마진 10% 미만, 초록 10~30%, 노랑 30% 초과(과다 견적 의심). 현장경비·관리비·이윤 줄은 마진 계산에서 뺍니다.</div>
+    <details style="margin-top:12px"><summary class="cr-sub">견적서 줄 (${d.lines.length}) · 공종 분류 고치기</summary>
+      <table class="dx-tbl"><tbody>${d.lines.map((l, i) => `<tr><td><input data-esn="${i}" value="${esc(l.name)}" style="width:100%"></td><td class="n"><input data-esa="${i}" type="number" value="${l.amount || ''}" style="width:130px;text-align:right"></td><td><select data-esg="${i}">${gOpt(l.g)}</select></td></tr>`).join('')}</tbody></table>
+      <button class="linkish" id="esAdd">+ 줄 추가</button></details>
+    <div class="f" style="margin-top:12px"><label for="esMemo">검토 메모</label><textarea id="esMemo" rows="3">${esc(d.memo || '')}</textarea></div>
+  </div>`;
+  const re = () => { esGrab(); esEditor(); };
+  $('esBack').onclick = () => { ES.doc = null; ES.list = null; esReviewView(); };
+  ['esPy', 'esSup'].forEach(k => $(k).onchange = re);
+  document.querySelectorAll('[data-esa],[data-esg]').forEach(el => el.onchange = re);
+  esBindChips(re);
+  $('esAdd').onclick = () => { esGrab(); d.lines.push({ name: '', amount: 0, g: 'G99' }); esEditor(); };
+  const save = async (btn, asNew) => submitting(btn, async () => {
+    esGrab(); d.compare = [...ES.sel];
+    const r = await api({ action: 'es_save', id: asNew ? '' : ES.id, doc: d }); ES.id = r.id; toast('저장했습니다'); esEditor();
+  });
+  $('esSave').onclick = e => save(e.currentTarget, false);
+  $('esSaveAs').onclick = e => save(e.currentTarget, true);
+}
+function esGrab() {
+  const d = ES.doc;
+  d.name = $('esName').value.trim(); d.py = Number($('esPy').value) || 0; d.supply = Number($('esSup').value) || 0;
+  d.struct = $('esSt').value.trim(); d.grade = $('esGr').value.trim(); d.memo = $('esMemo').value;
+  document.querySelectorAll('[data-esn]').forEach(el => { d.lines[el.dataset.esn].name = el.value; });
+  document.querySelectorAll('[data-esa]').forEach(el => { d.lines[el.dataset.esa].amount = Number(el.value) || 0; });
+  document.querySelectorAll('[data-esg]').forEach(el => { d.lines[el.dataset.esg].g = el.value; });
+}
+
+async function esFixView() {
+  const sites = ES.b.sites;
+  if (!ES.fixSite) ES.fixSite = (sites.find(s => s.source === '자동') || sites[0] || {}).id || '';
+  const s = sites.find(x => x.id === ES.fixSite);
+  $('esBody').innerHTML = `<div class="panel" style="padding:16px">
+    <div class="hint" style="margin-top:0">지출결의·법인카드가 다른 공종으로 잡혀 실행율이 틀어진 건을 바로잡습니다. 원본 지출결의는 그대로 두고 포털 집계만 바뀝니다.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">${sites.map(x => `<button class="chip" data-esf="${esc(x.id)}" aria-pressed="${x.id === ES.fixSite}">${esc(x.name)}${x.rc ? `<b>${x.rc}</b>` : ''}</button>`).join('')}</div>
+    <div id="esTx"><div class="loading">불러오는 중...</div></div></div>`;
+  document.querySelectorAll('[data-esf]').forEach(b => b.onclick = () => { ES.fixSite = b.dataset.esf; ES.txn = null; ES.edits = {}; ES.txnG = ''; esFixView(); });
+  if (!s) { $('esTx').innerHTML = '<div class="hint">현장이 없습니다.</div>'; return; }
+  if (!ES.txn || ES.txn.site !== s.id) {
+    try { ES.txn = { site: s.id, list: (await api({ action: 'es_txn', siteId: s.id })).list }; } catch (e) { $('esTx').innerHTML = esc(e.message); return; }
+    if (ES.view !== 'fix' || ES.fixSite !== s.id) return;
+  }
+  esTxDraw(s);
+}
+function esTxDraw(s) {
+  const all = ES.txn.list, list = all.filter(t => !ES.txnG || t.g === ES.txnG);
+  const cnt = {}; all.forEach(t => { cnt[t.g] = (cnt[t.g] || 0) + t.amount; });
+  const n = Object.keys(ES.edits).length;
+  const gOpt = g => ES.b.groups.map(([k, nm]) => `<option value="${k}" ${k === g ? 'selected' : ''}>${esc(nm)}</option>`).join('');
+  $('esTx').innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"><button class="chip" data-etg="" aria-pressed="${!ES.txnG}">전체</button>${Object.keys(cnt).sort().map(g => `<button class="chip" data-etg="${g}" aria-pressed="${ES.txnG === g}">${esc(esGName(g))} <span class="cr-sub">${esMan(cnt[g])}</span></button>`).join('')}</div>
+    <div class="table-scroll"><table class="dx-tbl"><thead><tr><th>날짜</th><th>업체·내용</th><th class="n">금액</th><th>공종</th></tr></thead><tbody>
+    ${list.slice(0, 300).map(t => { const i = all.indexOf(t), to = ES.edits[t.key]; return `<tr style="${to ? 'background:var(--amber-soft)' : ''}"><td class="cr-sub">${esc(t.date)}</td><td>${esc(t.vendor)}<div class="cr-sub">${esc(t.memo)} · ${esc(t.src)}${t.fixed ? ' · 바로잡음' : ''}</div></td><td class="n">${won(t.amount)}</td>
+      <td>${t.auto ? `<select data-etx="${i}">${gOpt(to || t.g)}</select>` : `<span class="cr-sub">${esc(esGName(t.g))} (수동 입력)</span>`}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" id="esRc" ${n ? '' : 'disabled'}>${n ? n + '건 ' : ''}공종 바꾸기</button></div>`;
+  document.querySelectorAll('[data-etg]').forEach(b => b.onclick = () => { ES.txnG = b.dataset.etg; esTxDraw(s); });
+  document.querySelectorAll('[data-etx]').forEach(el => el.onchange = () => { const t = all[el.dataset.etx]; if (el.value === t.g) delete ES.edits[t.key]; else ES.edits[t.key] = el.value; esTxDraw(s); });
+  $('esRc').onclick = e => submitting(e.currentTarget, async () => {
+    const items = all.filter(t => ES.edits[t.key]).map(t => ({ key: t.key, date: t.date, vendor: t.vendor, memo: t.memo, amount: t.amount, from: t.g, to: ES.edits[t.key] }));
+    const r = await api({ action: 'es_reclass', siteId: s.id, items });
+    toast(r.n + '건 바꿨습니다'); ES.edits = {}; ES.txn = null; ES.b = null; FB.board = null; renderRevTab();
+  });
 }
 
 const IV = { items: [], meta: null, loaded: false, q: '', cat: '', place: '', flag: '', urls: {} };
@@ -6419,7 +6698,7 @@ function dxDot(k, d) {
   return '';
 }
 function dxGoSub(k) {
-  if (k === '적산·견적') { if (S.tabs.includes('est')) selectTab('est'); else toast('견적 메뉴 권한이 없습니다'); return; }
+  if (k === '적산·견적') { const t = S.tabs.includes('rev') ? 'rev' : 'est'; if (S.tabs.includes(t)) selectTab(t); else toast('견적 메뉴 권한이 없습니다'); return; }
   DX.sub = k; if (DX.draw) DX.draw();
 }
 function dxTreeDraw() {
@@ -8922,6 +9201,7 @@ function cxWhy(o) {
   if (n <= 7) return { k: 2, cls: n === 0 ? 'amber' : 'blue', t: n === 0 ? '오늘' : `${n}일 남음` };
   return null;
 }
+function cxIsNew(o) { return !!o.newAt && !o.firstContactAt && cxOpen6(o); }
 function cxHit(o) { const q = CX.q.trim().toLowerCase(); return !q || [o.name, o.phone, o.location, o.id].join(' ').toLowerCase().includes(q); }
 function cxMd(d) { return d ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) : ''; }
 function cxStaleList() { return CX.items.filter(o => cxOpen6(o) && o.dueDate && dayDiff(o.dueDate, today()) > 30); }
@@ -8982,19 +9262,20 @@ function cxTodayHtml() {
   const list = CX.items.filter(cxHit).map(o => ({ o, w: cxWhy(o) })).filter(x => x.w).sort((a, b) => a.w.k - b.w.k || String(a.o.dueDate || '').localeCompare(String(b.o.dueDate || '')));
   const stale = cxStaleList();
   const groups = [[0, '지금 바로', '신규 문의 — 1시간 안 첫 연락이 목표'], [1, '기한 지남', '약속한 날짜가 지났습니다'], [2, '이번 주', '7일 안에 할 일'], [3, '다음 할 일 정하기', '진행 중인데 다음 약속이 없는 고객']];
-  return cxKpis() + (stale.length && S.me.role === 'admin' ? `<div class="cx-note"><p><b>먼저 정리하세요.</b> 기한이 30일 넘게 지난 진행 고객이 ${stale.length}명입니다. 한 번에 '보류(재연락 날짜 지정)' 또는 '종료'로 정리하면 이 목록에 실제 할 일만 남습니다.</p><button class="btn ghost" type="button" id="cxBulk">${stale.length}명 일괄 정리</button></div>` : '') +
+  const fresh = CX.items.filter(cxIsNew);
+  return (fresh.length ? `<div class="cx-newbar"><b>새 문의 ${fresh.length}건</b><span>홈페이지에서 새로 들어왔습니다 — ${fresh.map(o => `<button type="button" class="linkish" data-cx="${esc(o.id)}">${esc(o.name || '이름 없음')}</button>`).join(', ')}</span></div>` : '') + cxKpis() + (stale.length && S.me.role === 'admin' ? `<div class="cx-note"><p><b>먼저 정리하세요.</b> 기한이 30일 넘게 지난 진행 고객이 ${stale.length}명입니다. 한 번에 '보류(재연락 날짜 지정)' 또는 '종료'로 정리하면 이 목록에 실제 할 일만 남습니다.</p><button class="btn ghost" type="button" id="cxBulk">${stale.length}명 일괄 정리</button></div>` : '') +
     (groups.map(([k, t, s]) => {
       const g = list.filter(x => x.w.k === k);
       return g.length ? `<div class="cx-sec"><h3>${t} ${g.length}</h3><span>${s}</span></div><section class="panel cx-todo">${g.map(({ o, w }) => `
-        <div class="cx-trow" data-cx="${esc(o.id)}"><span class="cx-why ${w.cls}">${esc(w.t)}</span>
-          <div class="cx-who"><b>${o.star ? '<span class="star">★</span> ' : ''}${esc(o.name)}</b><span class="st">${cx6(o)}</span>${o.ownerName ? `<span class="cr-sub"> · ${esc(o.ownerName)}</span>` : '<span class="cx-tag">담당 미정</span>'}
+        <div class="cx-trow${cxIsNew(o) ? ' cx-isnew' : ''}" data-cx="${esc(o.id)}"><span class="cx-why ${w.cls}">${esc(w.t)}</span>
+          <div class="cx-who"><b>${cxIsNew(o) ? '<i class="cx-newtag">NEW</i>' : ''}${o.star ? '<span class="star">★</span> ' : ''}${esc(o.name)}</b><span class="st">${cx6(o)}</span>${o.ownerName ? `<span class="cr-sub"> · ${esc(o.ownerName)}</span>` : '<span class="cx-tag">담당 미정</span>'}
             <div>${esc(o.nextAction || '다음 할 일 미정')}${o.dueDate ? ' · ' + cxMd(o.dueDate) : ''} — ${esc([o.location, o.wantArea ? cxUnit(o.wantArea, '평') : '', o.budget].filter(Boolean).join(' · '))}${o.lastContactAt ? ' · 최근 연락 ' + cxMd(String(o.lastContactAt).slice(0, 10)) : ''}</div></div>
           <div class="cx-acts">${FU_STAGES.includes(o.stage) && o.fuStep !== '응답' ? `<button class="btn ghost" type="button" data-fu="${esc(o.id)}">안부 문자</button>` : ''}<button class="btn" type="button" data-q="${esc(o.id)}">${cxQuickLabel(o)}</button></div></div>`).join('')}</section>` : '';
     }).join('') || '<section class="panel empty"><h3>오늘 할 일이 없습니다</h3>모든 고객에게 다음 약속이 잡혀 있습니다.</section>');
 }
 
 function cxBoardHtml() {
-  const card = o => { const late = o.dueDate && o.dueDate < today(); return `<div class="cx-card" draggable="true" data-cx="${esc(o.id)}"><b>${o.star ? '<span class="star">★</span> ' : ''}${esc(o.name)}</b><div>${esc([o.location, o.budget].filter(Boolean).join(' · '))}</div>
+  const card = o => { const late = o.dueDate && o.dueDate < today(); return `<div class="cx-card${cxIsNew(o) ? ' cx-isnew' : ''}" draggable="true" data-cx="${esc(o.id)}"><b>${cxIsNew(o) ? '<i class="cx-newtag">NEW</i>' : ''}${o.star ? '<span class="star">★</span> ' : ''}${esc(o.name)}</b><div>${esc([o.location, o.budget].filter(Boolean).join(' · '))}</div>
     ${cx6(o) === '계약' ? (o.siteCode ? `<div class="cx-nx">현장 ${esc(o.siteCode)}</div>` : S.me.role === 'admin' ? `<button class="btn ghost cx-mini" type="button" data-site="${esc(o.id)}">설계로 넘기기</button>` : '<div class="cx-nx">현장 등록 대기</div>')
       : `<div class="cx-nx ${late ? 'late' : ''}">${o.stage === '보류' ? '재연락 ' + esc(String(o.dueDate || '미정').slice(2).replace(/-/g, '.')) : esc(o.nextAction || '다음 할 일 미정') + (o.dueDate ? ' · ' + cxMd(o.dueDate) : '')}</div>`}</div>`; };
   const end = CX.items.filter(o => cx6(o) === '종료' && cxHit(o));
