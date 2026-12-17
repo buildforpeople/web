@@ -1309,7 +1309,7 @@
 <body>
 
 
-<script>const APP_VER = '2.7', APP_DATE = '2026.12.16';
+<script>const APP_VER = '2.8', APP_DATE = '2026.12.17';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -9554,7 +9554,7 @@ async function bkTargets(msg) {
     ${items.map(x => `<tr><td>${ok(x) ? `<input type="checkbox" data-t="${esc(x.id)}" checked>` : ''}</td><td>${esc(x.name)}</td><td>${esc(cx6({ stage: x.stage }))}</td><td>${esc(x.createdAt)}</td><td>${esc(String(x.location || '').slice(0, 18))}</td><td>${why(x)}</td></tr>`).join('')}
     </tbody></table></div>
     ${D.canSend ? `<div class="actions" style="justify-content:flex-start;flex-wrap:wrap">${D.smsReady ? '<button class="btn" type="button" id="bkSend">선택한 분께 회사 번호로 보내기</button>' : ''}<button class="btn ghost" type="button" id="bkNums">선택한 번호 복사</button></div>
-      ${D.smsReady ? (D.night && BK.ad ? '<div class="hint">지금은 야간이라 광고 문자는 아침 8시 이후에 나갑니다.</div>' : '') : '<div class="notice" style="margin-top:8px">회사 번호 자동 발송(뿌리오) 설정 전입니다. [선택한 번호 복사]로 번호를 복사해 휴대폰 단체 문자에 붙여넣어 보내세요.</div>'}`
+      ${D.smsReady ? (D.night ? '<div class="hint">지금은 야간(21시~8시 5분)이라 아침 8시 5분에 나갑니다.</div>' : '') : '<div class="notice" style="margin-top:8px">회사 번호 자동 발송(뿌리오) 설정 전입니다. [선택한 번호 복사]로 번호를 복사해 휴대폰 단체 문자에 붙여넣어 보내세요.</div>'}`
       : '<div class="hint">단체 문자는 대표·경영·브랜드CX만 보낼 수 있습니다.</div>'}`;
   const chosen = () => [...box.querySelectorAll('[data-t]:checked')].map(c => c.dataset.t);
   $('bkAll').onchange = ev => box.querySelectorAll('[data-t]').forEach(c => c.checked = ev.target.checked);
@@ -9571,7 +9571,7 @@ async function bkTargets(msg) {
     if (!confirm(`${ids.length ? `고객 ${ids.length}명` : ''}${ids.length && ph.ok.length ? ' + ' : ''}${ph.ok.length ? `직접 입력 ${ph.ok.length}개 번호` : ''}에게 ${BK.ad ? '광고' : '일반 안내'} 문자를 회사 번호로 보낼까요?\n\n미리보기:\n${msg('홍길동').slice(0, 300)}`)) return;
     submitting(ev.target, async () => {
       const r = await api({ action: 'ev_bulk', ids, phones: ph.ok, text: $('bkSms').value, ad: BK.ad, subject: $('bkSub').value });
-      toast(`${r.queued}명 발송 대기열에 올렸습니다. 사무실 PC가 ${r.night && BK.ad ? '아침 8시 이후' : '몇 분 안에'} 보냅니다.`);
+      toast(`${r.queued}명 발송 대기열에 올렸습니다. 사무실 PC가 ${r.night ? '아침 8시 5분에' : '몇 분 안에'} 보냅니다.`);
       BK.text = ''; BK.phones = ''; if ($('bkPh')) { $('bkPh').value = ''; $('bkPhN').textContent = ''; } CX.loaded = false;
     });
   };
@@ -9680,7 +9680,7 @@ async function evTargets(e) {
       <td>${why(x)} ${D.canSend && !x.sent ? `<button class="linkish" type="button" data-opt="${esc(x.id)}">${x.optOut ? '거부 해제' : '수신거부'}</button>` : ''}</td>
       ${D.smsReady ? '' : `<td>${ok(x) && D.canSend ? `<button class="linkish" type="button" data-man="${esc(x.id)}">${fuIsMobile() ? '문자 열기' : '복사'}</button> <button class="linkish" type="button" data-mk="${esc(x.id)}">보냄</button>` : ''}</td>`}</tr>`).join('')}
     </tbody></table></div>
-    ${D.canSend ? (D.smsReady ? `<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="evSend">선택한 분께 보내기</button></div>${D.night ? '<div class="hint">지금은 야간이라 아침 8시 이후에 나갑니다.</div>' : ''}`
+    ${D.canSend ? (D.smsReady ? `<div class="actions" style="justify-content:flex-start"><button class="btn" type="button" id="evSend">선택한 분께 보내기</button></div>${D.night ? '<div class="hint">지금은 야간(21시~8시 5분)이라 아침 8시 5분에 나갑니다.</div>' : ''}`
       : '<div class="notice" style="margin-top:8px">회사 번호 자동 발송 설정 전입니다. 지금은 한 분씩 \'문자 열기\'로 내 폰에서 보내고 \'보냄\'을 눌러 기록하세요.</div>') : ''}`;
   const chosen = () => [...box.querySelectorAll('[data-t]:checked')].map(c => c.dataset.t);
   $('evAll').onchange = ev => box.querySelectorAll('[data-t]').forEach(c => c.checked = ev.target.checked);
@@ -9698,7 +9698,7 @@ async function evTargets(e) {
     if (!confirm(`${ids.length}명에게 "${e.title}" 안내 문자를 회사 번호로 보낼까요?\n\n미리보기:\n${msgFor({ name: '홍길동' }).slice(0, 300)}`)) return;
     submitting(ev.target, async () => {
       const r = await api({ action: 'ev_send', eventId: e.id, ids, text: $('evSms').value });
-      toast(`${r.queued}명 발송 대기열에 올렸습니다. 사무실 PC가 ${r.night ? '아침 8시 이후' : '몇 분 안에'} 보냅니다.`);
+      toast(`${r.queued}명 발송 대기열에 올렸습니다. 사무실 PC가 ${r.night ? '아침 8시 5분에' : '몇 분 안에'} 보냅니다.`);
       await evLoad(true); evDetail($('cxView'));
     });
   };
