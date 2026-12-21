@@ -1309,7 +1309,7 @@
 <body>
 
 
-<script>const APP_VER = '2.8', APP_DATE = '2026.12.17';
+<script>const APP_VER = '2.9', APP_DATE = '2026.12.21';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -2228,8 +2228,8 @@ function renderSiteTab() {
   const s = currentSite();
   if (!s) { $('main').innerHTML = '<div class="panel empty"><h3>볼 수 있는 현장이 없습니다</h3>담당 현장이 필요하면 관리자에게 요청하세요.</div>'; return; }
 
-  const subs = S.me.role === 'client' ? ['대시보드', '설계', '현장보고', '공정표', '변경공사', '공지', '스펙북', '서류함', '360 VIEW']
-    : ['대시보드', '현장보고', '출역', '공정표', '공종 완료', '변경공사', '공지', '스펙북', '서류함', '360 VIEW'].concat(S.me.role === 'admin' || S.me.role === 'office' ? ['건축주 계정'] : []);
+  const subs = S.me.role === 'client' ? ['대시보드', '설계', '현장보고', '공정표', '회의록', '공지', '스펙북', '서류함', '360 VIEW']
+    : ['대시보드', '현장보고', '출역', '공정표', '공종 완료', '회의록', '공지', '스펙북', '서류함', '360 VIEW'].concat(S.me.role === 'admin' || S.me.role === 'office' ? ['건축주 계정'] : []);
   if (!subs.includes(S.siteSub)) S.siteSub = subs[0];
 
   $('main').innerHTML = `
@@ -2244,7 +2244,7 @@ function renderSiteTab() {
     <div class="subnav" role="tablist">
       ${subs.map(x => `<button class="chip" aria-pressed="${x === S.siteSub}" data-sub="${esc(x)}">${esc(x)}</button>`).join('')}
     </div>
-    <div id="subBody">${['대시보드', '설계', '현장보고', '출역', '공정표', '공종 완료', '변경공사', '건축주 계정', '360 VIEW', '스펙북', '서류함'].includes(S.siteSub) ? '<div class="loading">불러오는 중...</div>' : `<section class="panel empty"><h3>${esc(S.siteSub)}</h3>준비 중인 메뉴입니다.</section>`}</div>`;
+    <div id="subBody">${['대시보드', '설계', '현장보고', '출역', '공정표', '공종 완료', '회의록', '건축주 계정', '360 VIEW', '스펙북', '서류함'].includes(S.siteSub) ? '<div class="loading">불러오는 중...</div>' : `<section class="panel empty"><h3>${esc(S.siteSub)}</h3>준비 중인 메뉴입니다.</section>`}</div>`;
   $('main').querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.siteSub = b.dataset.sub; renderSiteTab(); });
   { const fab = $('crFab'); if (fab) fab.hidden = !crActive(); }
   $('toInfo').onclick = () => selectTab('info');
@@ -2269,7 +2269,7 @@ function renderSiteTab() {
   if (S.siteSub === '서류함') { dcLoad(s.code); return; }
   if (S.siteSub === '설계') { dxClientRender(s.code); return; }
   if (S.siteSub === '출역') { CI.data = null; ciRender(s.code); return; }
-  if (S.siteSub === '변경공사') { CR.mode = CR.wantAll ? 'all' : 'site'; CR.wantAll = false; renderChangeTab(); return; }
+  if (S.siteSub === '회의록') { CR.mode = CR.wantAll ? 'all' : 'site'; CR.wantAll = false; renderChangeTab(); return; }
   if (S.siteSub === '현장보고') {
     rpLoad(s.code).then(() => {
       if (S.tab === 'site' && S.siteCode === s.code && S.siteSub === '현장보고' && $('subBody')) rpRender($('subBody'));
@@ -2602,7 +2602,7 @@ async function ovRenderSite(el) {
       <div class="ovx-side">
         ${(d.events || []).length ? `<section class="panel ovx-card"><div class="ovx-head"><h4>현장 이벤트 <span class="cr-sub">방문·점검·반입</span></h4></div>
           ${d.events.map(e => `<div class="ovx-ev"><span>${md(e.date)}</span><p>${esc(e.text)}</p></div>`).join('')}</section>` : ''}
-        ${d.cr ? `<section class="panel ovx-card"><div class="ovx-head"><h4>변경요청 <span class="cr-sub">진행 ${d.cr.open.length} · 완료 ${d.cr.done}</span></h4><button class="btn ghost sm" type="button" id="ovGoCr">변경공사</button></div>
+        ${d.cr ? `<section class="panel ovx-card"><div class="ovx-head"><h4>변경요청 <span class="cr-sub">진행 ${d.cr.open.length} · 완료 ${d.cr.done}</span></h4><button class="btn ghost sm" type="button" id="ovGoCr">회의록</button></div>
           ${d.cr.open.map(c => `<div class="ov-line"><span class="st ${esc(c.status)}">${esc(c.status === '승인대기' ? '승인' : c.status)}</span><b>${esc(c.title)}</b></div>`).join('') || '<div class="cr-sub">처리 대기 중인 요청이 없습니다</div>'}</section>` : ''}
       </div>
     </div>`;
@@ -2611,7 +2611,7 @@ async function ovRenderSite(el) {
   el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => rpOpen(b.dataset.open));
   if ($('ovGoRp')) $('ovGoRp').onclick = () => { S.siteSub = '현장보고'; renderSiteTab(); };
   if ($('ovGoSc')) $('ovGoSc').onclick = () => { S.siteSub = '공정표'; renderSiteTab(); };
-  if ($('ovGoCr')) $('ovGoCr').onclick = () => { CR.mode = 'site'; S.siteSub = '변경공사'; selectTab('site'); };
+  if ($('ovGoCr')) $('ovGoCr').onclick = () => { CR.mode = 'site'; S.siteSub = '회의록'; selectTab('site'); };
   ovTip(el);
   scAskBind(el, () => { OV.site = null; ovRenderSite(el); });
   if (L) {
@@ -2693,7 +2693,7 @@ async function renderAllTab() {
     ${ovGroupHtml('그 외', rows.filter(r => !['시공중', '설계중', '견적조정중', '허가중', '보류'].includes(r.status)), prog)}`;
 
   $('ovRefresh').onclick = () => { OV.allAt = 0; renderAllTab(); };
-  $('ovCrCard').onclick = () => { CR.wantAll = true; CR.allAt = 0; S.siteSub = '변경공사'; selectTab('site'); };
+  $('ovCrCard').onclick = () => { CR.wantAll = true; CR.allAt = 0; S.siteSub = '회의록'; selectTab('site'); };
   $('main').querySelectorAll('.ov-row').forEach(b => b.onclick = () => {
     S.siteCode = b.dataset.code; localStorage.setItem(SITE_KEY, S.siteCode);
     sitePickSet(S.siteCode);
@@ -8614,7 +8614,7 @@ function tradeOpts(groups, flat, sel, first) {
   if (!groups || !groups.length) return head + (flat || []).map(t => `<option ${t === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
   return head + groups.map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(t => `<option ${t === sel ? 'selected' : ''}>${esc(t)}</option>`).join('')}</optgroup>`).join('');
 }
-function crActive() { return S.tab === 'site' && S.siteSub === '변경공사'; }
+function crActive() { return S.tab === 'site' && S.siteSub === '회의록'; }
 function crRoot() { return (crActive() && $('subBody')) || $('main'); }
 async function renderChangeTab() {
   if (CR.mode === 'all') return crRenderAll();
@@ -8705,7 +8705,7 @@ async function crGoSite(code, id) {
     CR.site = null;
   }
   CR.mode = 'site';
-  S.siteSub = '변경공사';
+  S.siteSub = '회의록';
   if (S.tab !== 'site') { selectTab('site'); } else { renderSiteTab(); }
   await renderChangeTab();
   if (id) crOpen(id);
