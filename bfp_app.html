@@ -1304,12 +1304,13 @@
 .thumb-wrap.tbm{position:relative;display:inline-block}.thumb-wrap.tbm::after{content:'TBM';position:absolute;left:4px;top:4px;font-size:10px;font-weight:700;background:#3F7A5C;color:#fff;padding:1px 5px;border-radius:4px;pointer-events:none}
 .sg-tbm{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.sg-tbm-i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:4/3;border:1px solid var(--line);border-radius:10px;background:var(--surface-2,#31312F);color:var(--ink);font-family:inherit;cursor:pointer}.sg-tbm-i span{font-weight:700}.sg-tbm-i small{color:var(--muted)}
 .gd-row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}.gd-row:first-child{border-top:0}.gd-row.on .gd-nm b{color:var(--accent)}.gd-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.gd-d{width:140px}
+.hm-sec{padding:14px 16px;margin-bottom:12px}.hm-sec h4{margin:0 0 10px;font-size:14px;color:#F2F0EB}.hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.hm-card{display:flex;flex-direction:column;gap:4px;border:1px solid #3A3937;border-radius:10px;padding:8px;background:#262624}.hm-ph{aspect-ratio:4/3;border-radius:7px;background:#1F1E1D center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#9A9791;font-size:12px}.hm-card b{font-size:13px;color:#F2F0EB}.hm-card small{color:#9A9791;font-size:12px}.hm-on{font-style:normal;color:#E0B05A;font-weight:600}.hm-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hm-rows{display:flex;flex-direction:column}.hm-card input,.hm-card textarea{font-family:inherit}.hm-name{font-weight:600}.hm-card textarea{font-size:12px;resize:vertical}.hm-off{font-style:normal;color:#E0B05A;font-size:11px;margin-left:6px}.thumb-wrap{position:relative}.thumb-rep{position:absolute;left:2px;bottom:2px;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#9A9791;font-size:13px;line-height:1;padding:3px 5px;cursor:pointer}.thumb-rep[aria-pressed="true"]{color:#E0B05A}.hm-row2{display:grid;grid-template-columns:1fr 210px 190px;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #3A3937}.hm-row2:first-child{border-top:0}.hm-f{display:flex;align-items:center;gap:6px;color:#9A9791;font-size:12px}.hm-f input{width:90px;text-align:right}.hm-f i{font-style:normal}@media(max-width:640px){.hm-row2{grid-template-columns:1fr}}.hm-row{display:grid;grid-template-columns:1fr 90px 110px 70px 56px;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #3A3937}.hm-row:first-child{border-top:0}.hm-row.on .hm-lb{color:#E0B05A}.hm-row input{width:100%;text-align:right}.hm-def,.hm-unit{color:#9A9791;font-size:12px}.hm-lb{color:#DCD9D3;font-size:13px}.hm-log{display:flex;flex-direction:column}.hm-lg{padding:9px 0;border-top:1px solid #3A3937}.hm-lg:first-child{border-top:0}.hm-lg.off{opacity:.5}.hm-lg-h{display:flex;gap:8px;align-items:center;font-size:12px;color:#9A9791}.hm-lg-h b{color:#DCD9D3}.hm-kind{border:1px solid #4A4946;border-radius:6px;padding:0 6px}.hm-lg-b{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}.hm-lg-b .hm-lb{flex:1;min-width:180px}.hm-ch{display:flex;align-items:center;gap:6px;color:#9A9791}.hm-ch b{color:#F2F0EB}.hm-th{display:inline-flex;align-items:center;justify-content:center;width:56px;height:42px;border-radius:5px;background:#1F1E1D center/cover;font-style:normal;font-size:11px;color:#9A9791}.hm-who{display:flex;flex-direction:column}.hm-who-h,.hm-who-r{display:grid;grid-template-columns:1fr 60px 60px;align-items:center;padding:7px 0;border-top:1px solid #3A3937}.hm-who-h{border-top:0;color:#9A9791;font-size:12px}.hm-who-r small{color:#9A9791}@media(max-width:640px){.hm-row{grid-template-columns:1fr 100px 64px}.hm-def{display:none}.hm-row>i,.hm-row>.linkish{grid-column:1/-1;justify-self:end}}
 </style>
 </head>
 <body>
 
 
-<script>const APP_VER = '2.9', APP_DATE = '2026.12.21';
+<script>const APP_VER = '3.0', APP_DATE = '2026.12.21';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1342,8 +1343,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUx
 <script>const GOOGLE_CLIENT_ID = '573053436430-btlompn2ojv7h4qviandnb4b9p41410j.apps.googleusercontent.com';
 const TOKEN_KEY = 'bfp_app_token';
 const SITE_KEY = 'bfp_app_site';
-const TAB_LABEL = { all: '전체현황', cx: '고객상담', design: '설계', est: '견적', rev: '견적 검토', info: '현장정보', site: '시공관리', card: '법인카드', board: '현장재정', fin: '재정현황', detail: '회사디테일', inv: '창고·장비', labor: '인원출역' };
-const TAB_ORDER = ['all', 'cx', 'design', 'est', 'rev', 'info', 'site', 'labor', 'payreq', 'card', 'board', 'fin', 'detail', 'inv', 'sikgu', 'master'];
+const TAB_LABEL = { hcm: '내 집 미리 지어보기', all: '전체현황', cx: '고객상담', design: '설계', est: '견적', rev: '견적 검토', info: '현장정보', site: '시공관리', card: '법인카드', board: '현장재정', fin: '재정현황', detail: '회사디테일', inv: '창고·장비', labor: '인원출역' };
+const TAB_ORDER = ['all', 'cx', 'hcm', 'design', 'est', 'rev', 'info', 'site', 'labor', 'payreq', 'card', 'board', 'fin', 'detail', 'inv', 'sikgu', 'master'];
 const TAB_GROUPS = { cx: '상담·설계', info: '시공', payreq: '재정', detail: '회사' };
 const EXT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 
@@ -1570,7 +1571,7 @@ function selectTab(t) {
   S.tab = t;
   $('tabs').querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   if ($('dxTree')) $('dxTree').hidden = t !== 'design';
-  $('sitePickWrap').hidden = ['cx', 'all', 'detail', 'card', 'est', 'rev', 'inv', 'labor', 'fin'].includes(t);
+  $('sitePickWrap').hidden = ['cx', 'all', 'detail', 'card', 'est', 'rev', 'inv', 'labor', 'fin', 'hcm'].includes(t);
   renderTab();
 }
 
@@ -1591,6 +1592,7 @@ function renderTab() {
   if (S.tab === 'site') return renderSiteTab();
   if (S.tab === 'cx') return renderCxTab();
   if (S.tab === 'fin') return renderFinTab();
+  if (S.tab === 'hcm') return renderHcmTab();
 }
 const FI = { d: null, html: '' };
 async function renderFinTab() {
@@ -1952,6 +1954,99 @@ const IV_FILTERS = {
   old: ['2년 미사용·경과', o => ivFlags(o).some(f => /2년/.test(f.t)), 'warn'],
   fix: ['수리 필요', o => o.status === '수리 필요', 'bad']
 };
+const HM = { d: null, view: '' };
+async function hmShrink(f) {
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('사진을 읽지 못했습니다.')); i.src = URL.createObjectURL(f); });
+  const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return { name: f.name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] };
+}
+function hmGroups(list) { const g = []; list.forEach(x => { let e = g.find(y => y[0] === x.group); if (!e) g.push(e = [x.group, []]); e[1].push(x); }); return g; }
+async function hmSeed(btn) {
+  if (!confirm('고객 페이지에 지금 보이는 구조·에너지·디테일·자재를 스펙북 품목으로 옮길까요? 이미 있는 항목은 건너뜁니다.')) return;
+  submitting(btn, async () => {
+    const t = await (await fetch('bfp_house.html', { cache: 'no-cache' })).text();
+    const a = t.indexOf('const IMGS='), b = t.indexOf('const STOCK');
+    if (a < 0 || b < 0) throw new Error('고객 페이지 파일을 읽지 못했습니다.');
+    const P = new Function(t.slice(a, b) + '; return { IMGS, STRUCTS, LEVELS, DETAILS };')();
+    const page = {};
+    P.STRUCTS.forEach(s => { const u = s.img && P.IMGS[s.img]; page['st_' + s.id] = { label: s.label, desc: s.desc, photo: u ? { name: 'st_' + s.id + '.jpg', type: 'image/jpeg', data: u.split(',')[1] } : null }; });
+    P.LEVELS.forEach(l => { page['lv_' + l.id] = { label: l.label, desc: (l.items || []).join('\n') }; });
+    P.DETAILS.forEach(d => { page['dt_' + d.id] = { label: d.label, desc: d.desc }; });
+    const r = await api({ action: 'hm_seed', page });
+    toast(`스펙북에 ${r.made}개를 넣었습니다${r.skip ? ` (이미 있는 ${r.skip}개는 건너뜀)` : ''}`);
+    renderHcmTab(true);
+  });
+}
+async function renderHcmTab(force) {
+  if (!HM.d || force) {
+    if (!HM.d) $('main').innerHTML = '<div class="loading">내 집 미리 지어보기 설정을 불러오는 중...</div>';
+    try { HM.d = await api({ action: 'hm_get' }); }
+    catch (e) { $('main').innerHTML = `<div class="panel empty"><h3>불러오지 못했습니다</h3>${esc(e.message)}</div>`; return; }
+    if (S.tab !== 'hcm') return;
+  }
+  const d = HM.d, c = d.can;
+  const views = [['photo', '사진·설명'], ['price', '금액']].concat(c.admin ? [['log', '변경 기록'], ['who', '권한']] : []);
+  if (!views.some(v => v[0] === HM.view)) HM.view = c.photo ? 'photo' : 'price';
+  const off = o => o.state === '단종' ? '<em class="hm-off">단종 · 안 보임</em>' : '';
+  let body = '';
+  if (HM.view === 'photo') body = `<div class="hint" style="margin:0 0 10px">이름·설명은 칸을 고치면 바로 저장됩니다. 회사 스펙북과 같은 자료라 스펙북 화면에도 똑같이 바뀝니다. 고객 페이지에는 10분 안에 반영됩니다.</div>`
+    + hmGroups(d.items).map(([g, l]) => `<section class="panel hm-sec"><h4>${esc(g)}</h4><div class="hm-grid">${l.map(o => `<div class="hm-card">
+      <div class="hm-ph"${o.photo ? ` style="background-image:url('${o.photo}')"` : ''}>${o.photo ? '' : '<span>사진 없음</span>'}</div>
+      <input type="text" class="hm-name" data-id="${esc(o.id)}" data-f="hcName" value="${esc(o.label)}" ${c.photo ? '' : 'disabled'}>
+      <textarea rows="${o.kind === 'lv' ? 3 : 2}" data-id="${esc(o.id)}" data-f="hcDesc" placeholder="${o.kind === 'cat' ? '설명 (선택)' : '설명'}" ${c.photo ? '' : 'disabled'}>${esc(o.desc)}</textarea>
+      <div class="hm-act">${c.photo ? `<label class="btn ghost sm">사진 바꾸기<input type="file" accept="image/*" data-up="${esc(o.id)}" hidden></label>` : ''}${o.base ? '<em class="hm-on">기본 선택</em>' : ''}${off(o)}</div></div>`).join('')}</div></section>`).join('');
+  else if (HM.view === 'price') {
+    const inp = (o, f, v, ph) => `<input type="text" inputmode="decimal" data-id="${esc(o.id)}" data-f="${f}" value="${esc(v)}" placeholder="${esc(ph)}" ${c.price ? '' : 'disabled'}>`;
+    const row = o => {
+      if (o.kind === 'st') return `<span class="hm-lb">${esc(o.label)}${off(o)}</span><span class="hm-f">평당 ${inp(o, 'hcRate', o.rate, '')}<i>만원</i></span><span></span>`;
+      if (o.kind === 'lv' || o.kind === 'dt') return `<span class="hm-lb">${esc(o.label)}${off(o)}</span><span class="hm-f">평당 ${inp(o, 'hcRate', o.rate, '0')}<i>만원</i></span><span class="hm-f">고정 ${inp(o, 'hcFix', o.fix, '0')}<i>만원</i></span>`;
+      if (o.base) return `<span class="hm-lb">${esc(o.label)}${off(o)}</span><span class="hm-f"><em class="hm-on">기본 선택 (0)</em></span><span></span>`;
+      return `<span class="hm-lb">${esc(o.label)}${off(o)}</span><span class="hm-f">기본 대비 ${inp(o, 'hcRate', o.rate, o.auto !== '' ? '자동 ' + o.auto : '0')}<i>${esc(String(o.hint).replace('만원/', '만원/'))}</i></span>${c.price ? `<button type="button" class="linkish" data-base="${esc(o.id)}">기본으로 지정</button>` : '<span></span>'}`;
+    };
+    body = `<div class="hint" style="margin:0 0 10px">고객에게는 항목별 금액이 아니라 총액만 보입니다. 내외장재의 빈 칸은 스펙북 소비자가 차이로 자동 계산됩니다. 칸을 고치면 바로 저장되고 기록됩니다.</div>`
+      + hmGroups(d.items).map(([g, l]) => `<section class="panel hm-sec"><h4>${esc(g)}</h4><div class="hm-rows">${l.map(o => `<div class="hm-row2">${row(o)}</div>`).join('')}</div></section>`).join('');
+  }
+  else if (HM.view === 'log') body = d.log.length ? `<section class="panel hm-sec"><div class="hm-log">${d.log.map(o => {
+      const tx = x => x === '' ? '없음' : x === 'Y' ? '예' : x;
+      const v = (x, im) => o.kind === 'photo' ? (im ? `<i class="hm-th" style="background-image:url('${im}')"></i>` : `<i class="hm-th">${x ? '사진' : '없음'}</i>`) : `<b>${esc(tx(x))}</b>`;
+      return `<div class="hm-lg${o.undone ? ' off' : ''}"><div class="hm-lg-h"><span>${esc(String(o.at).slice(5, 16))}</span><b>${esc(o.who)}</b><span class="hm-kind">${o.kind === 'photo' ? '사진' : o.kind === 'price' ? '금액' : '내용'}</span></div>
+        <div class="hm-lg-b"><span class="hm-lb">${esc(o.label)}</span><span class="hm-ch">${v(o.before, o.beforeImg)} → ${v(o.after, o.afterImg)}</span>
+        ${o.undone ? `<small>되돌림 ${esc(String(o.undone).slice(5, 16))}</small>` : `<button type="button" class="btn ghost sm" data-undo="${esc(o.id)}">되돌리기</button>`}</div></div>`; }).join('')}</div></section>`
+    : '<section class="panel empty"><h3>아직 바뀐 내용이 없습니다</h3></section>';
+  else if (HM.view === 'who') { const ed = d.editors;
+    body = `<section class="panel hm-sec"><div class="hint" style="margin:0 0 10px">대표(관리자)는 항상 모두 할 수 있습니다. 체크한 사람만 고칠 수 있고, 회사 스펙북 화면에서 고칠 때도 같은 권한이 적용됩니다.</div>
+      <div class="hm-who"><div class="hm-who-h"><span>이름</span><span>사진·설명</span><span>금액</span></div>${d.staff.map(p => { const em = p.email.toLowerCase();
+        return `<label class="hm-who-r"><span>${esc(p.name)} <small>${esc(p.team || '')}</small></span><input type="checkbox" data-wp="${esc(em)}" ${ed.photo.includes(em) ? 'checked' : ''}><input type="checkbox" data-wr="${esc(em)}" ${ed.price.includes(em) ? 'checked' : ''}></label>`; }).join('')}</div>
+      <div class="actions"><button class="btn" type="button" id="hmWhoSave">저장</button></div></section>`; }
+  $('main').innerHTML = `<div class="cr-bar"><h2>내 집 미리 지어보기 <span class="cr-sub" style="font-weight:500">고객 페이지 · 회사 스펙북 연동</span></h2>
+    <a class="btn ghost" style="text-decoration:none" href="bfp_house.html" target="_blank" rel="noopener">고객 페이지 열기</a></div>
+    ${d.missing && c.admin ? `<div class="notice" style="margin-bottom:12px">고객 페이지 항목 중 ${d.missing}개가 아직 스펙북에 없습니다. 지금 보이는 이름·설명·사진·금액을 그대로 옮겨 오세요. <button class="btn sm" type="button" id="hmSeed">스펙북으로 불러오기</button></div>` : ''}
+    <div style="margin:0 0 12px">${segHtml('hmView', views, HM.view)}</div>${body}`;
+  const m = $('main');
+  bindSegs(m, (n, v) => { HM.view = v; renderHcmTab(); });
+  if ($('hmSeed')) $('hmSeed').onclick = e => hmSeed(e.target);
+  const save = async (id, fields, el) => {
+    try { await api({ action: 'hm_item_set', id, fields }); toast('저장했습니다'); renderHcmTab(true); }
+    catch (e) { toast(e.message); if (el) el.focus(); }
+  };
+  m.querySelectorAll('[data-f]').forEach(el => {
+    if (el.tagName === 'INPUT') el.onkeydown = e => { if (e.key === 'Enter') el.blur(); };
+    el.onchange = () => save(el.dataset.id, { [el.dataset.f]: el.value }, el);
+  });
+  m.querySelectorAll('[data-base]').forEach(b => b.onclick = () => { if (confirm('이 자재를 기본 선택(추가 금액 0)으로 바꿀까요?')) save(b.dataset.base, { hcBase: true }); });
+  m.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    try { toast('사진을 올리는 중...'); await api({ action: 'hm_item_set', id: inp.dataset.up, photo: await hmShrink(f) }); toast('사진을 바꿨습니다'); renderHcmTab(true); }
+    catch (e) { toast(e.message); }
+  });
+  m.querySelectorAll('[data-undo]').forEach(b => b.onclick = () => { if (!confirm('이 변경을 되돌릴까요?')) return; submitting(b, async () => { await api({ action: 'hm_undo', id: b.dataset.undo }); toast('되돌렸습니다'); renderHcmTab(true); }); });
+  if ($('hmWhoSave')) $('hmWhoSave').onclick = e => submitting(e.target, async () => {
+    const pick = a => [...m.querySelectorAll(`[${a}]`)].filter(x => x.checked).map(x => x.getAttribute(a));
+    await api({ action: 'hm_editors_set', photo: pick('data-wp'), price: pick('data-wr') }); toast('권한을 저장했습니다'); renderHcmTab(true);
+  });
+}
 async function renderInvTab() {
   if (!IV.loaded) {
     $('main').innerHTML = '<div class="loading">창고·장비 목록을 불러오는 중...</div>';
@@ -3166,7 +3261,7 @@ async function sbLoad(force) {
   if (SB.loaded && !force) return;
   const b = { action: 'sb_list' };
   const d = force ? await acFetch(b, acKey(b)) : await api(b);
-  Object.assign(SB, { loaded: true, items: d.items, groups: d.groups, units: d.units, states: d.states, hcCats: d.hcCats || [], canEdit: d.canEdit });
+  Object.assign(SB, { loaded: true, items: d.items, groups: d.groups, units: d.units, states: d.states, hcCats: d.hcCats || [], canEdit: d.canEdit, hcCan: d.hcCan || {} });
 }
 const SB_URL = {};
 async function sbPhotoUrl(id, fid, thumb) {
@@ -3201,7 +3296,7 @@ async function renderSpecTab() {
   m.innerHTML = `
     <div class="cr-bar"><h2>회사 스펙북 <span class="cr-sub" style="font-weight:500">품목 ${SB.items.length} · 단종 ${SB.items.filter(o => o.state === '단종').length}</span></h2>
       ${SB.canEdit ? `<button class="btn ghost" type="button" id="sbHc" aria-pressed="${SB.group === '고객'}">고객 페이지 자재 <b>${hcN}</b></button>` : ''}${SB.canEdit ? '<label class="btn ghost" for="sbImp" style="cursor:pointer">가져오기</label><input type="file" id="sbImp" accept=".json" hidden><button class="btn" type="button" id="sbNew">+ 품목 추가</button>' : ''}</div>
-    ${SB.canEdit && SB.group === '고객' ? `<div class="notice" style="margin-bottom:12px">'우리 집 구성하기' 고객 페이지에 보이는 자재입니다. 품목을 눌러 사진 교체·이름·추가 금액을 고치고, 안 쓰는 자재는 단종이나 삭제하세요. 바뀐 내용은 10분 안에 고객 페이지에 반영됩니다.${!hcN && S.me.role === 'admin' ? ' <button class="btn" type="button" id="sbHcSeed" style="margin-left:6px">현재 고객 페이지 자재 21개 불러오기</button>' : ''}</div>` : ''}
+    ${SB.canEdit && SB.group === '고객' ? `<div class="notice" style="margin-bottom:12px">'내 집 미리 지어보기' 고객 페이지에 보이는 자재입니다. 품목을 눌러 사진 교체·이름·추가 금액을 고치고, 안 쓰는 자재는 단종이나 삭제하세요. 바뀐 내용은 10분 안에 고객 페이지에 반영됩니다.${!hcN && S.me.role === 'admin' ? ' <button class="btn" type="button" id="sbHcSeed" style="margin-left:6px">현재 고객 페이지 자재 21개 불러오기</button>' : ''}</div>` : ''}
     ${SB.canEdit && (noPrice || noBase) && SB.group !== '고객' ? `<div class="notice" style="margin-bottom:12px">${noPrice ? `소비자가가 없는 품목 ${noPrice}개 — 건축주 화면에는 '금액 상담'으로 보입니다. ` : ''}${noBase ? `기본 사양이 지정되지 않은 항목 ${noBase}개 — 추가 금액 계산에 기본 사양이 필요합니다.` : ''}</div>` : ''}
     <div class="f"><input type="text" id="sbQ" placeholder="검색 (예: 노바마루, 수전, 화이트)" value="${esc(SB.q)}"></div>
     <div class="filters">${['전체', ...groups].map(g => { const n = g === '전체' ? SB.items.length : SB.items.filter(o => o.group === g).length; return (n || g === '전체' || g === SB.group) ? `<button class="chip" data-g="${esc(g)}" aria-pressed="${SB.group === g}">${esc(g)}<b>${n}</b></button>` : ''; }).join('')}</div>
@@ -3234,6 +3329,9 @@ function sbForm(o) {
   const hc0 = o ? o.hc || '' : (SB.group === '고객' ? (SB.hcCats[0] || {}).id || '' : '');
   const hcHint = id => (SB.hcCats.find(c => c.id === id) || {}).hint || '';
   const isSlot = id => !!(SB.hcCats.find(c => c.id === id) || {}).photoOnly;
+  const hcKind = id => (SB.hcCats.find(c => c.id === id) || {}).kind || (id ? 'cat' : '');
+  const hcRateL = id => ({ st: '평당 단가 (만원/평)', lv: '평당 증감 (만원/평)', dt: '평당 금액 (만원/평)' })[hcKind(id)] || `기본 대비 추가 금액 <span class="cr-sub">${esc(hcHint(id))}</span>`;
+  const hcP = !o || !o.hc || (SB.hcCan || {}).photo, hcR = !o || !o.hc || (SB.hcCan || {}).price;
   const body = openSheet(o ? esc(o.item || o.part) : '품목 추가', o ? `${esc(o.group)} · ${esc(o.part)}` : '회사 스펙북', `
     ${o && o.photos.length ? `<div class="card sp-photo"><button type="button" class="sp-big" aria-label="사진 크게 보기"></button>${o.photos.length > 1 ? `<div class="thumbs">${o.photos.map((p, i) => `<button type="button" class="thumb" data-p="${esc(p.id)}" data-i="${i}"></button>`).join('')}</div>` : ''}</div>` : ''}
     <div class="card">
@@ -3250,19 +3348,20 @@ function sbForm(o) {
       <div class="f" style="margin-top:10px"><span class="lb">상태</span>${segHtml('bs', SB.states, o ? o.state : '판매중')}</div>
       ${o ? `<div class="cr-sub">수정 ${esc(o.by)} · ${esc(o.updatedAt)}</div>` : ''}
     </div>
-    <div class="card"><h4>고객 페이지 (우리 집 구성하기)</h4>
+    <div class="card"><h4>고객 페이지 (내 집 미리 지어보기)</h4>
       <div class="f"><label>보일 곳</label><select id="bHc" ${ro ? 'disabled' : ''}><option value="">안 보임</option>${[...new Set(SB.hcCats.map(c => c.group || ''))].map(g => `<optgroup label="${esc(g)}">${SB.hcCats.filter(c => (c.group || '') === g).map(c => `<option value="${esc(c.id)}" ${hc0 === c.id ? 'selected' : ''}>${esc(c.photoOnly ? c.label.split(' · ').pop() : c.label)}</option>`).join('')}</optgroup>`).join('')}</select></div>
-      <div class="cr-sub" id="bHcPhoto" ${isSlot(hc0) ? '' : 'hidden'}>이 품목의 첫 사진이 고객 페이지의 해당 구조·디테일 사진으로 쓰입니다. 금액·이름은 바뀌지 않습니다.</div>
-      <div id="bHcBox" ${hc0 && !isSlot(hc0) ? '' : 'hidden'}>
-        <div class="f"><label>고객에게 보일 이름</label><input type="text" id="bHcName" value="${esc(o ? o.hcName : '')}" placeholder="비우면 항목명" ${ro ? 'disabled' : ''}></div>
-        <label class="cx-check"><input type="checkbox" id="bHcBase" ${o && o.hcBase === 'Y' ? 'checked' : ''} ${ro ? 'disabled' : ''}> 고객 페이지 기본 선택 (추가 금액의 기준)</label>
-        <div class="f" style="margin-top:8px"><label>기본 대비 추가 금액 <span class="cr-sub" id="bHcUnit">${esc(hcHint(hc0))}</span></label><input type="number" step="0.1" id="bHcRate" value="${esc(o ? o.hcRate : '')}" placeholder="비우면 소비자가 차이로 자동 계산 (싸면 마이너스)" ${ro ? 'disabled' : ''}></div>
-        <label class="cx-check"><input type="checkbox" id="bHcOnly" ${o && o.hcOnly === 'Y' ? 'checked' : ''} ${ro ? 'disabled' : ''}> 고객 페이지 전용 (현장 스펙북 가져오기 목록에는 안 보임)</label>
-        <div class="cr-sub" style="margin-top:6px">고객 페이지에는 첫 번째 사진이 보입니다. 사진을 바꾸려면 아래에서 ×로 빼고 새 사진을 올리세요. 금액은 고객에게 보이지 않습니다.</div>
+      <div id="bHcBox" ${hc0 ? '' : 'hidden'}>
+        <div class="f"><label>고객에게 보일 이름</label><input type="text" id="bHcName" value="${esc(o ? o.hcName : '')}" placeholder="비우면 항목명" ${ro || !hcP ? 'disabled' : ''}></div>
+        <div class="f"><label>고객에게 보일 설명</label><textarea id="bHcDesc" rows="2" ${ro || !hcP ? 'disabled' : ''}>${esc(o ? o.hcDesc || '' : '')}</textarea></div>
+        <label class="cx-check" id="bHcBaseW" ${isSlot(hc0) ? 'hidden' : ''}><input type="checkbox" id="bHcBase" ${o && o.hcBase === 'Y' ? 'checked' : ''} ${ro || !hcR ? 'disabled' : ''}> 고객 페이지 기본 선택 (추가 금액의 기준)</label>
+        <div class="cx-when" style="margin-top:8px"><div class="f"><label id="bHcRateL">${hcRateL(hc0)}</label><input type="number" step="0.1" id="bHcRate" value="${esc(o ? o.hcRate : '')}" placeholder="${isSlot(hc0) ? '' : '비우면 소비자가 차이로 자동 계산'}" ${ro || !hcR ? 'disabled' : ''}></div>
+          <div class="f" id="bHcFixW" ${hcKind(hc0) === 'lv' || hcKind(hc0) === 'dt' ? '' : 'hidden'}><label>고정 금액 (만원)</label><input type="number" step="1" id="bHcFix" value="${esc(o ? o.hcFix || '' : '')}" ${ro || !hcR ? 'disabled' : ''}></div></div>
+        <label class="cx-check"><input type="checkbox" id="bHcOnly" ${o && o.hcOnly === 'Y' ? 'checked' : ''} ${ro || !hcP ? 'disabled' : ''}> 고객 페이지 전용 (현장 스펙북 가져오기 목록에는 안 보임)</label>
+        <div class="cr-sub" style="margin-top:6px">고객 페이지에는 ★ 대표 사진(없으면 첫 사진)이 보입니다. 금액은 고객에게 총액으로만 보입니다.${hcP && hcR ? '' : ' 일부 칸은 지정된 담당자만 고칠 수 있습니다.'}</div>
       </div>
     </div>
     ${ro ? '' : `<div class="card"><h4>사진</h4>
-      ${o && o.photos.length ? `<div class="thumbs" id="bOld">${o.photos.map(p => `<div class="thumb-wrap"><button type="button" class="thumb" data-p="${esc(p.id)}"></button><button type="button" class="thumb-x" data-rm="${esc(p.id)}">×</button></div>`).join('')}</div>` : ''}
+      ${o && o.photos.length ? `<div class="thumbs" id="bOld">${o.photos.map(p => `<div class="thumb-wrap"><button type="button" class="thumb" data-p="${esc(p.id)}"></button><button type="button" class="thumb-x" data-rm="${esc(p.id)}">×</button>${o.hc ? `<button type="button" class="thumb-rep" data-rep="${esc(p.id)}" title="고객 페이지 대표 사진">★</button>` : ''}</div>`).join('')}</div>` : ''}
       <div class="f" style="margin-top:10px"><input type="file" id="bPhotos" multiple accept="image/*"></div></div>
     <div class="actions sticky">${o ? '<button class="btn danger" type="button" id="bDel">삭제</button>' : ''}<button class="btn ghost" type="button" id="bClose">닫기</button><button class="btn" type="button" id="bSave">저장</button></div>`}`);
   const fillParts = g => { $('bPart').innerHTML = (SB.groups[g] || []).map(p => `<option ${o && o.part === p ? 'selected' : ''}>${esc(p)}</option>`).join(''); };
@@ -3276,13 +3375,17 @@ function sbForm(o) {
   }
   if (ro) return;
   const removed = [];
-  $('bHc').onchange = () => { $('bHcBox').hidden = !$('bHc').value || isSlot($('bHc').value); $('bHcPhoto').hidden = !isSlot($('bHc').value); $('bHcUnit').textContent = hcHint($('bHc').value); };
+  $('bHc').onchange = () => { const v = $('bHc').value; $('bHcBox').hidden = !v; $('bHcBaseW').hidden = isSlot(v); $('bHcFixW').hidden = !['lv', 'dt'].includes(hcKind(v)); $('bHcRateL').innerHTML = hcRateL(v); };
+  let rep = o ? o.hcPhoto || '' : '';
+  const repMark = () => body.querySelectorAll('#bOld [data-rep]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rep === rep));
+  body.querySelectorAll('#bOld [data-rep]').forEach(b => b.onclick = () => { if (!hcP) return; rep = rep === b.dataset.rep ? '' : b.dataset.rep; repMark(); });
+  repMark();
   body.querySelectorAll('#bOld [data-rm]').forEach(b => b.onclick = () => { removed.push(b.dataset.rm); b.closest('.thumb-wrap').remove(); });
   $('bClose').onclick = closeSheet;
   $('bSave').onclick = e => submitting(e.target, async () => {
     const d = await api({ action: 'sb_save', id: o ? o.id : '', removePhotos: removed, photos: await readFiles($('bPhotos')),
       fields: { group: segVal(body, 'bg'), part: $('bPart').value, item: $('bItem').value, loc: $('bLoc').value, maker: $('bMaker').value, spec: $('bSpec').value, note: $('bNote').value, price: $('bPrice').value, unit: $('bUnit').value, base: $('bBase').checked, state: segVal(body, 'bs'),
-        hc: $('bHc').value, hcName: $('bHcName').value, hcBase: $('bHcBase').checked, hcRate: $('bHcRate').value, hcOnly: $('bHcOnly').checked } });
+        hc: $('bHc').value, hcName: $('bHcName').value, hcDesc: $('bHcDesc').value, hcBase: $('bHcBase').checked, hcRate: $('bHcRate').value, hcFix: $('bHcFix').value, hcOnly: $('bHcOnly').checked, hcPhoto: removed.includes(rep) ? '' : rep } });
     if (d.item.base === 'Y') SB.items.forEach(x => { if (x.id !== d.item.id && x.group === d.item.group && x.part === d.item.part) x.base = ''; });
     if (d.item.hcBase === 'Y') SB.items.forEach(x => { if (x.id !== d.item.id && x.hc === d.item.hc) x.hcBase = ''; });
     const i = SB.items.findIndex(x => x.id === d.item.id); if (i >= 0) SB.items[i] = d.item; else SB.items.push(d.item);
