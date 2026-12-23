@@ -197,6 +197,9 @@ input[type=number]{-moz-appearance:textfield}input[type=number]::-webkit-outer-s
   .row input{width:84px}
   .ff .r2{grid-template-columns:1fr}
 }
+.xclose{position:fixed;top:12px;right:12px;z-index:50;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:rgba(17,17,16,.85);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;backdrop-filter:blur(6px)}
+.xclose:hover{background:var(--raise)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 </style>
 </head>
 <body>
@@ -474,6 +477,7 @@ function formHtml(c) {
       <div class="f"><label>자유 문의 사항</label><textarea id="fMsg" rows="3" placeholder="원하시는 공간, 가족 구성, 궁금한 점을 자유롭게 적어 주세요.">${esc(f.msg)}</textarea></div>
       <div class="f"><label>개인정보 수집 및 이용 동의 *</label><div class="pv">(주)사람사는집종합건설은 건축 상담 신청 처리를 위해 아래와 같이 개인정보를 수집·이용합니다.<br>· 수집 항목: 성함, 연락처, 이메일, 현장 소재지, 대지·건축 관련 문의 내용<br>· 이용 목적: 건축 상담 연락, 견적·설계 안내<br>· 보유 기간: 상담 종료 후 1년 (요청 시 즉시 파기)<br>동의를 거부할 수 있으나, 거부 시 상담 신청이 제한됩니다.</div>
         <label class="agree"><input type="checkbox" id="fAgree" ${f.agree ? 'checked' : ''}> <span>개인정보 수집 및 이용에 동의합니다.</span></label></div>
+      <input type="text" id="fHp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button type="button" class="cta" id="fGo">문의하기</button>
       <div class="note" style="text-align:center">영업일 기준 1~2일 안에 연락드립니다 · 상담은 무료입니다</div>`}</div></div>`;
 }
@@ -541,8 +545,9 @@ function bindForm() {
   g('fAgree').onchange = e => { f.agree = e.target.checked; };
   g('fGo').onclick = submit;
 }
-function submit() {
-  const f = S.form, c = calc(), p = picked(c);
+async function submit() {
+  const f = S.form, c = calc(), p = picked(c), btn = $('fGo');
+  if (btn.disabled) return;
   const status = f.status === 'etc' ? '기타: ' + f.statusEtc.trim() : f.status !== '' ? STATUS[Number(f.status)] : '';
   if (!f.name.trim() || !f.phone.trim() || !status || (f.status === 'etc' && !f.statusEtc.trim()) || !f.loc.trim() || !f.timing) { alert('성함, 연락처, 현재 상황, 현장 소재지, 희망 착공 시기를 입력해 주세요.'); return; }
   if (!f.agree) { alert('개인정보 수집 및 이용에 동의해 주세요.'); return; }
@@ -553,12 +558,28 @@ function submit() {
     status, landArea: f.land, floors: p.floors, passive: p.passive, exterior: p.exterior, story: p.story, message: f.msg.trim(), source: '내 집 미리 지어보기',
     detail: `[내 집 미리 지어보기] ${p.story ? '이야기: ' + p.story + ' / ' : ''}현재 상황: ${status} / 희망 층수: ${p.floors} / 지상 ${S.py}평 · 총 ${totalArea()}평 / ${c.st.label} / ${c.lv.label} / ${p.fin}${p.det ? ' / 디테일: ' + p.det : ''}${c.ready ? ` / 예상 공사비 약 ${man(c.build)} (본 건물·부가세 별도)` : ''} / 부대 비용 별도 약 ${man(c.extra)} (${ex})${f.land ? ' / 대지 ' + f.land + '평' : ''}${f.msg.trim() ? ' / 문의: ' + f.msg.trim() : ''}`
   };
+  const pick = {
+    floors: p.floors, py: S.py, total: totalArea(), st: c.st.label, lv: c.lv.label, story: p.story, passive: p.passive, exterior: p.exterior,
+    fin: CATS.map(cat => { const o = cat.opts.find(x => x.id === S.fin[cat.id]); return { c: cat.label, v: o.label, base: !!o.base }; }),
+    det: DETAILS.filter(d => S.det[d.id]).map(d => d.label), build: c.ready ? c.build : 0, extra: c.extra,
+    ex: EXTRA.filter(x => x.key && c.ex[x.key]).map(x => ({ l: x.label, v: c.ex[x.key] }))
+  };
+  const form = { name: payload.name, phone: payload.phone, email: payload.email, status, loc: payload.location, area: f.area, land: f.land, budget: payload.budget, timing: f.timing, msg: payload.message };
+  btn.disabled = true; btn.textContent = '보내는 중...';
+  try {
+    const d = window.HC_MOCK_SEND ? await window.HC_MOCK_SEND({ form, pick, sel: selection() }) : await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'hc_consult', form, pick, sel: selection(), hp: ($('fHp') || {}).value || '' }) }).then(r => r.json());
+    if (!d || !d.ok) throw new Error(d && d.error || '');
+  } catch (e) {
+    btn.disabled = false; btn.textContent = '문의하기';
+    alert('접수 중 문제가 생겼습니다. 잠시 후 다시 눌러 주세요.' + (e.message ? '\n(' + e.message + ')' : ''));
+    return;
+  }
   let fr = $('hcFrame'); if (!fr) { fr = document.createElement('iframe'); fr.id = fr.name = 'hcFrame'; fr.style.display = 'none'; document.body.appendChild(fr); }
   const fm = document.createElement('form'); fm.method = 'POST'; fm.action = SHEET_URL; fm.target = 'hcFrame'; fm.style.display = 'none';
   Object.keys(payload).forEach(k => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = payload[k]; fm.appendChild(i); });
   document.body.appendChild(fm); fm.submit(); fm.remove();
   S.sent = true; $('consult').innerHTML = formHtml(c);
-  setTimeout(() => { window.open('https://buildforpeople.com/23', '_blank'); }, 1500);
+  if (!EMBED) setTimeout(() => { window.open('https://buildforpeople.com/23', '_blank'); }, 1500);
 }
 function applyCats(d) {
   (d.cats || []).forEach(sc => {
@@ -582,6 +603,12 @@ function loadPhotos() {
     .then(r => r.json()).then(d => { if (d && d.ok) { try { localStorage.setItem('hc_list', JSON.stringify({ t: Date.now(), d })); } catch (e) {} applyCats(d); } }).catch(() => {});
 }
 
+const EMBED = /[?&]embed=1\b/.test(location.search) && window.parent !== window;
+if (EMBED) {
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'xclose'; x.setAttribute('aria-label', '닫기'); x.textContent = '✕';
+  x.onclick = () => window.parent.postMessage('bfp_house_close', '*');
+  document.body.appendChild(x);
+}
 $('foot').innerHTML = footHtml();
 render();
 loadPhotos();
