@@ -413,7 +413,7 @@
   .cx-why { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; justify-self: start; } .cx-why.red { background: var(--red-soft); color: var(--red); } .cx-why.amber { background: var(--amber-soft); color: var(--amber); } .cx-why.blue { background: rgba(127,176,234,.15); color: #8DBBF0; } .cx-why.gray { background: rgba(255,255,255,.07); color: var(--muted); }
   .cx-who { min-width: 0; } .cx-who b { font-size: 15px; } .cx-who .st { margin-left: 6px; } .cx-who > div { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cx-tag { margin-left: 6px; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: rgba(179,157,219,.15); color: #b39ddb; }
-  .cx-board { display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+  .cx-board { display: grid; grid-template-columns: repeat(8, minmax(140px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; }
   .cx-col { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 280px; } .cx-col.over { outline: 2px dashed var(--green); }
   .cx-hold { font-size: 11.5px; color: var(--muted); margin: -4px 4px 10px; line-height: 1.5; }
   .cx-closed.over { outline: 2px dashed var(--red); }
@@ -588,6 +588,28 @@
     .rp-stat { gap: 14px; }
   }
 
+  .hm2-hello { margin: 0 0 4px; font-size: 22px; color: var(--ink); }
+  .hm2-sub { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .hm2-wrap { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+  .hm2-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .hm2-sec { padding: 0; overflow: hidden; }
+  .hm2-sec h4 { margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; font-size: 15px; color: var(--ink); }
+  .hm2-sec h4 .n { background: var(--red); color: #1F1E1D; border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; }
+  .hm2-sec h4 .n.g { background: var(--gray-soft); color: var(--muted); }
+  .hm2-sec h4 .hint { margin-left: auto; font-weight: 400; font-size: 12px; }
+  .hm2-it { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 18px; border: 0; border-bottom: 1px solid var(--line); background: none; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .hm2-it:last-child { border-bottom: 0; }
+  .hm2-it:hover { background: var(--gray-soft); }
+  .hm2-k { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
+  .hm2-k.r { color: var(--red); border-color: var(--red); } .hm2-k.y { color: var(--amber); border-color: var(--amber); } .hm2-k.b { color: var(--blue); border-color: var(--line-strong); } .hm2-k.g { color: var(--accent); border-color: var(--accent); }
+  .hm2-t { min-width: 0; } .hm2-t b { display: block; font-size: 14.5px; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm2-t span { display: block; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm2-d { font-size: 12.5px; color: var(--muted); white-space: nowrap; } .hm2-d.r { color: var(--red); font-weight: 600; } .hm2-d.y { color: var(--amber); font-weight: 600; }
+  .hm2-new { font-size: 10.5px; font-weight: 700; color: #1F1E1D; background: var(--red); border-radius: 4px; padding: 1px 5px; margin-left: 6px; vertical-align: 2px; }
+  .hm2-new.ch { background: var(--amber); }
+  .hm2-empty { padding: 22px 18px; color: var(--muted); font-size: 14px; }
+  .hm2-more { display: block; width: 100%; padding: 10px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+  @media (max-width: 900px) { .hm2-wrap { grid-template-columns: 1fr; } .hm2-t b { white-space: normal; } .hm2-it { grid-template-columns: 1fr auto; } .hm2-it .hm2-k { grid-column: 1 / -1; justify-self: start; } .hm2-hello { font-size: 19px; } }
   .ov-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
   .ov-card { padding: 14px 16px; }
   .ov-card b { display: block; font-size: 24px; margin: 2px 0; font-variant-numeric: tabular-nums; }
@@ -1319,7 +1341,7 @@
 <body>
 
 
-<script>const APP_VER = '3.3', APP_DATE = '2026.12.24';
+<script>const APP_VER = '3.4', APP_DATE = '2026.12.24';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1352,8 +1374,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUx
 <script>const GOOGLE_CLIENT_ID = '573053436430-btlompn2ojv7h4qviandnb4b9p41410j.apps.googleusercontent.com';
 const TOKEN_KEY = 'bfp_app_token';
 const SITE_KEY = 'bfp_app_site';
-const TAB_LABEL = { hcm: '내 집 미리 지어보기', all: '전체현황', cx: '고객상담', design: '설계', est: '견적', rev: '견적 검토', info: '현장정보', site: '시공관리', card: '법인카드', board: '현장재정', fin: '재정현황', detail: '회사디테일', inv: '창고·장비', labor: '인원출역' };
-const TAB_ORDER = ['all', 'cx', 'hcm', 'design', 'est', 'rev', 'info', 'site', 'labor', 'payreq', 'card', 'board', 'fin', 'detail', 'inv', 'sikgu', 'master'];
+const TAB_LABEL = { home: '홈', hcm: '내 집 미리 지어보기', all: '전체현황', cx: '고객상담', design: '설계', est: '견적', rev: '견적 검토', info: '현장정보', site: '시공관리', card: '법인카드', board: '현장재정', fin: '재정현황', detail: '회사디테일', inv: '창고·장비', labor: '인원출역' };
+const TAB_ORDER = ['home', 'all', 'cx', 'hcm', 'design', 'est', 'rev', 'info', 'site', 'labor', 'payreq', 'card', 'board', 'fin', 'detail', 'inv', 'sikgu', 'master'];
 const TAB_GROUPS = { cx: '상담·설계', info: '시공', payreq: '재정', detail: '회사' };
 const EXT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 
@@ -1379,7 +1401,7 @@ function getToken() {
 }
 
 const API_READ = /^(me|dyk|ov_site|ov_all|rp_list|rp_get|sc_get|si_list|sb_list|dt_list|pf_get|st_get|fb_board|fb_done|es_bench|es_list|lb_data|ci_list|ci_signs|cm_list|cr_list|cr_all|cr_meta|cr_history|cx_list|cx_meta|cx_logs|ds_get|ds_meta|ca_list|iv_list|vw_list|oa_list|rp_sign_get|dc_list|cx_brief|dx_get|ev_list|ev_targets)$/;
-const API_FILE_READ = /^(ci_file|rp_photo|rp_photos|rp_daily|iv_photo|si_photo|sb_photo|dt_file|pf_file|ca_file|ca_files|cr_file|cx_file|cx_analyze|dc_view|sc_preview|dx_file|dx_ifc_get|cx_fu_draft)$/;
+const API_FILE_READ = /^(ci_file|rp_photo|rp_photos|rp_daily|iv_photo|si_photo|sb_photo|dt_file|pf_file|ca_file|ca_files|cr_file|cx_file|cx_analyze|dc_view|sc_preview|dx_file|dx_ifc_get|cx_fu_draft|ov_home|cx_cal)$/;
 const AC = { mem: {}, flight: {}, pending: false, timer: null };
 function acKey(body) {
   const b = Object.assign({}, body); delete b.idToken;
@@ -1580,7 +1602,7 @@ function selectTab(t) {
   S.tab = t;
   $('tabs').querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   if ($('dxTree')) $('dxTree').hidden = t !== 'design';
-  $('sitePickWrap').hidden = ['cx', 'all', 'detail', 'card', 'est', 'rev', 'inv', 'labor', 'fin', 'hcm'].includes(t);
+  $('sitePickWrap').hidden = ['home', 'cx', 'all', 'detail', 'card', 'est', 'rev', 'inv', 'labor', 'fin', 'hcm'].includes(t);
   renderTab();
 }
 
@@ -1588,6 +1610,7 @@ function currentSite() { return S.sites.find(s => s.code === S.siteCode); }
 
 function renderTab() {
   const fab = $('crFab'); if (fab) fab.hidden = !crActive();
+  if (S.tab === 'home') return renderHomeTab();
   if (S.tab === 'all') return renderAllTab();
   if (S.tab === 'info') return renderInfoTab();
   if (S.tab === 'detail') return renderDetailTab();
@@ -2749,6 +2772,75 @@ function ovGroupHtml(title, rows, prog) {
       </button>`;
     }).join('')}
   </section>`;
+}
+
+const HOME = { d: null, at: 0, more: {} };
+async function renderHomeTab() {
+  if (!HOME.d || Date.now() - HOME.at > 60000) {
+    if (!HOME.d) $('main').innerHTML = '<div class="loading">오늘 할 일을 모으는 중...</div>';
+    try { HOME.d = await apiNet({ action: 'ov_home' }); if (!HOME.d.ok) throw new Error(HOME.d.error || '불러오지 못했습니다'); HOME.at = Date.now(); }
+    catch (e) { if (S.tab === 'home') $('main').innerHTML = `<div class="panel empty"><h3>불러오지 못했습니다</h3>${esc(e.message)}</div>`; return; }
+    if (S.tab !== 'home') return;
+  }
+  const d = HOME.d, c = d.cards;
+  setBadge('home', d.todo.length);
+  const dow = '일월화수목금토'[new Date(d.today + 'T00:00:00').getDay()];
+  const item = (x, i, grp) => `<button type="button" class="hm2-it" data-g="${grp}" data-i="${i}"><span class="hm2-k ${x.c || ''}">${esc(x.tag)}</span>
+    <span class="hm2-t"><b>${esc(x.title)}${x.mark ? `<i class="hm2-new ${x.mark === 'NEW' ? '' : 'ch'}">${esc(x.mark)}</i>` : ''}</b><span>${esc(x.sub || '')}</span></span>
+    <span class="hm2-d ${x.late ? (grp === 'handed' ? 'y' : 'r') : ''}">${esc(x.when || homeAgo(x.at))}</span></button>`;
+  const sec = (grp, title, list, cls, hint, empty, cap) => {
+    const all = HOME.more[grp] ? list : list.slice(0, cap);
+    return `<section class="panel hm2-sec"><h4>${title} <span class="n ${cls}">${list.length}</span>${hint ? `<span class="hint">${hint}</span>` : ''}</h4>
+      ${list.length ? all.map((x, i) => item(x, i, grp)).join('') : `<div class="hm2-empty">${empty}</div>`}
+      ${list.length > cap ? `<button type="button" class="hm2-more" data-more="${grp}">${HOME.more[grp] ? '접기' : `${list.length - cap}건 더 보기`}</button>` : ''}</section>`;
+  };
+  const card = (label, val, sub, warn) => val == null ? '' : `<section class="panel ov-card"><span class="cr-id">${label}</span><b class="${warn && val ? 'warn' : ''}">${val}</b><span class="cr-sub">${esc(sub)}</span></section>`;
+  $('main').innerHTML = `
+    <h2 class="hm2-hello">${esc(d.name)}님, ${d.todo.length ? `오늘 할 일 ${d.todo.length}건` : '오늘 급한 일은 없습니다'}</h2>
+    <p class="hm2-sub">${esc(d.today)} (${dow}) · 마지막 확인 이후 새 소식 ${d.news.length}건</p>
+    <div class="ov-cards">
+      ${card('내가 처리할 일', c.todo + '건', c.late ? `기한 지남 ${c.late}` : '밀린 일 없음', true)}
+      ${c.approve == null ? '' : card('승인 기다리는 회의록', c.approve + '건', c.approveSites.join(' · ') || '없음', true)}
+      ${c.cx == null ? '' : card('연락할 고객', c.cx + '명', '오늘까지 · 내 담당', true)}
+      ${c.gap == null ? '' : card('보고 끊긴 현장', c.gap + '곳', '시공중 · 3일 이상', true)}
+      ${card('진행 중 현장', (c.build + c.design) + '곳', `시공 ${c.build} · 설계·허가 ${c.design}`, false)}
+    </div>
+    <div class="hm2-wrap">
+      <div class="hm2-col">${sec('todo', '내가 처리할 일', d.todo, '', '기한 지난 것부터', '지금 내 차례인 일이 없습니다.', 12)}</div>
+      <div class="hm2-col">
+        ${sec('news', '새 소식', d.news, d.news.length ? '' : 'g', '마지막 확인 이후', '새로 올라온 것이 없습니다.', 8)}
+        ${sec('handed', '내가 넘긴 일', d.handed, 'g', '지금 다른 사람 차례', '내가 올렸거나 처리한 진행 중인 회의록이 없습니다.', 8)}
+      </div>
+    </div>`;
+  $('main').querySelectorAll('[data-more]').forEach(b => b.onclick = () => { HOME.more[b.dataset.more] = !HOME.more[b.dataset.more]; renderHomeTab(); });
+  $('main').querySelectorAll('.hm2-it').forEach(b => b.onclick = () => homeGo((d[b.dataset.g] || [])[+b.dataset.i]));
+}
+function homeAgo(at) {
+  if (!at) return '';
+  const m = Math.round((Date.now() - new Date(String(at).replace(' ', 'T') + (String(at).length > 10 ? ':00' : 'T00:00:00') + '+09:00')) / 60000);
+  if (m < 60) return Math.max(1, m) + '분 전';
+  if (m < 1440) return Math.round(m / 60) + '시간 전';
+  if (m < 2880) return '어제';
+  return String(at).slice(5, 10).replace('-', '/');
+}
+function homeSite(code) {
+  if (S.siteCode === code) return;
+  S.siteCode = code; localStorage.setItem(SITE_KEY, code); sitePickSet(code);
+  FB.pick = null; DS.site = null; DS.plan = null; DS.items = []; RP.site = null; RP.items = []; RP.stat = null; OV.site = null; SI.site = null; SC.site = null; SC.cond = null; SC.tasks = []; PF.site = null; PF.d = null; ST.site = null; ST.d = null; CR.site = null;
+}
+async function homeGo(x) {
+  if (!x || !x.go) return;
+  const g = x.go;
+  HOME.at = 0;
+  if (g.t === 'cr') return crGoSite(g.site, g.id);
+  if (g.t === 'rp') { homeSite(g.site); S.siteSub = '현장보고'; return selectTab('site'); }
+  if (g.t === 'cx') {
+    selectTab('cx');
+    try { if (!CX.loaded) await cxLoad(); } catch (e) { return toast(e.message); }
+    if (S.tab !== 'cx') return;
+    cxRenderList();
+    if (CX.items.some(o => o.id === g.id)) cxOpen(g.id); else toast('고객을 찾을 수 없습니다');
+  }
 }
 
 async function renderAllTab() {
@@ -9367,9 +9459,9 @@ async function renderCxTab() {
   cxRenderList();
 }
 
-const CX6 = { 신규문의: ['접수', '접수(메일답장완료)'], '첫 상담': ['통화완료'], 통화완료: ['통화완료 미팅고려', '미팅약속/진행중'], 대면미팅완료: ['미팅완료/계약고려중'], 견적: ['견적중', '견적완료/조정'], 계약: ['계약완료'], 보류: ['보류'], 종료: ['반려', '이탈'] };
-const CX6_LIST = ['신규문의', '첫 상담', '통화완료', '대면미팅완료', '견적', '계약', '보류'];
-const CX6_DEF = { 신규문의: '접수', '첫 상담': '통화완료', 통화완료: '통화완료 미팅고려', 대면미팅완료: '미팅완료/계약고려중', 견적: '견적중', 계약: '계약완료', 보류: '보류' };
+const CX6 = { 신규문의: ['접수', '접수(메일답장완료)'], '첫 상담': ['통화완료'], 통화완료: ['통화완료 미팅고려', '미팅약속/진행중'], 대면미팅완료: ['미팅완료/계약고려중'], 견적: ['견적중', '견적완료/조정'], 계약: ['계약완료'], 보류: ['보류'], '장기 관심': ['장기 관심'], 종료: ['반려', '이탈'] };
+const CX6_LIST = ['신규문의', '첫 상담', '통화완료', '대면미팅완료', '견적', '계약', '보류', '장기 관심'];
+const CX6_DEF = { 신규문의: '접수', '첫 상담': '통화완료', 통화완료: '통화완료 미팅고려', 대면미팅완료: '미팅완료/계약고려중', 견적: '견적중', 계약: '계약완료', 보류: '보류', '장기 관심': '장기 관심' };
 function cx6(o) { return Object.keys(CX6).find(k => CX6[k].includes(o.stage)) || '첫 상담'; }
 function cxOpen6(o) { return !['계약', '종료'].includes(cx6(o)); }
 function cxWhy(o) {
@@ -9379,6 +9471,7 @@ function cxWhy(o) {
   if (!o.dueDate) return { k: 3, cls: 'gray', t: '다음 할 일 없음' };
   const n = dayDiff(today(), o.dueDate);
   if (o.stage === '보류' && n > 7) return null;
+  if (o.stage === '장기 관심') return n <= 0 ? { k: 2, cls: 'blue', t: '안부 확인' } : null;
   if (n < 0) return { k: 1, cls: 'red', t: `기한 ${-n}일 지남` };
   if (n <= 7) return { k: 2, cls: n === 0 ? 'amber' : 'blue', t: n === 0 ? '오늘' : `${n}일 남음` };
   return null;
@@ -9459,10 +9552,10 @@ function cxTodayHtml() {
 function cxBoardHtml() {
   const card = o => { const late = o.dueDate && o.dueDate < today(); return `<div class="cx-card${cxIsNew(o) ? ' cx-isnew' : ''}" draggable="true" data-cx="${esc(o.id)}"><b>${cxIsNew(o) ? '<i class="cx-newtag">NEW</i>' : ''}${o.star ? '<span class="star">★</span> ' : ''}${esc(o.name)}</b><div>${esc([o.location, o.budget].filter(Boolean).join(' · '))}</div>
     ${cx6(o) === '계약' ? (o.siteCode ? `<div class="cx-nx">현장 ${esc(o.siteCode)}</div>` : S.me.role === 'admin' ? `<button class="btn ghost cx-mini" type="button" data-site="${esc(o.id)}">설계로 넘기기</button>` : '<div class="cx-nx">현장 등록 대기</div>')
-      : `<div class="cx-nx ${late ? 'late' : ''}">${o.stage === '보류' ? '재연락 ' + esc(String(o.dueDate || '미정').slice(2).replace(/-/g, '.')) : esc(o.nextAction || '다음 할 일 미정') + (o.dueDate ? ' · ' + cxMd(o.dueDate) : '')}</div>`}</div>`; };
+      : `<div class="cx-nx ${late ? 'late' : ''}">${o.stage === '보류' || o.stage === '장기 관심' ? (o.stage === '보류' ? '재연락 ' : '안부 ') + esc(String(o.dueDate || '미정').slice(2).replace(/-/g, '.')) : esc(o.nextAction || '다음 할 일 미정') + (o.dueDate ? ' · ' + cxMd(o.dueDate) : '')}</div>`}</div>`; };
   const end = CX.items.filter(o => cx6(o) === '종료' && cxHit(o));
   return `<div class="hint" style="margin-bottom:8px">카드를 끌어 단계를 옮깁니다. 붉은 글씨는 기한이 지난 건입니다.</div>
-    <div class="cx-board">${CX6_LIST.map(s => { let cs = CX.items.filter(o => cx6(o) === s && cxHit(o)); if (s === '보류') cs = cs.sort((a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'))); return `<div class="cx-col" data-s="${s}"><h4>${s}<span>${cs.length}</span></h4>${s === '보류' ? '<div class="cx-hold">1~2년 안 계획 · 재연락일 순<br>일주일 전부터 오늘 할 일에 표시</div>' : ''}${cs.map(card).join('')}</div>`; }).join('')}</div>
+    <div class="cx-board">${CX6_LIST.map(s => { let cs = CX.items.filter(o => cx6(o) === s && cxHit(o)); if (s === '보류' || s === '장기 관심') cs = cs.sort((a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'))); return `<div class="cx-col" data-s="${s}"><h4>${s}<span>${cs.length}</span></h4>${s === '보류' ? '<div class="cx-hold">1~2년 안 계획 · 재연락일 순<br>일주일 전부터 오늘 할 일에 표시</div>' : s === '장기 관심' ? '<div class="cx-hold">시기 미정 잠재 고객 · 경고 없음<br>3개월마다 안부 확인 · 행사 문자 대상</div>' : ''}${cs.map(card).join('')}</div>`; }).join('')}</div>
     <details class="panel cx-closed" id="cxEnd" ${CX.endOpen ? 'open' : ''}><summary>종료 (반려·이탈) ${end.length} <span class="cr-sub">· 카드를 여기로 끌면 종료됩니다</span></summary><div class="cx-endlist">${end.map(o => `<div class="cx-card" draggable="true" data-cx="${esc(o.id)}"><b>${esc(o.name)}</b><div>${esc(o.stage)}${o.rejectReasons ? ' · ' + esc(o.rejectReasons) : ''}</div></div>`).join('')}</div></details>`;
 }
 function cxBindBoard(el) {
@@ -9536,7 +9629,7 @@ function cxBindSheet(el) {
   };
 }
 
-const CX_OUTS = [['통화 완료', '통화'], ['부재중', '메모'], ['문자·메일 보냄', '메일·문자'], ['미팅 잡힘', '메모', '미팅약속/진행중'], ['미팅 완료', '미팅', '미팅완료/계약고려중'], ['견적 보냄', '메모', '미팅완료/계약고려중'], ['계약 확정', '메모', '계약완료'], ['보류', '메모', '보류'], ['이탈', '메모', '이탈']];
+const CX_OUTS = [['통화 완료', '통화'], ['부재중', '메모'], ['문자·메일 보냄', '메일·문자'], ['미팅 잡힘', '메모', '미팅약속/진행중'], ['미팅 완료', '미팅', '미팅완료/계약고려중'], ['견적 보냄', '메모', '미팅완료/계약고려중'], ['계약 확정', '메모', '계약완료'], ['보류', '메모', '보류'], ['장기 관심', '메모', '장기 관심'], ['이탈', '메모', '이탈']];
 function cxQuick(id) {
   const o = CX.items.find(x => x.id === id); if (!o) return;
   const M = CX.meta, plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -9557,6 +9650,7 @@ function cxQuick(id) {
     const closing = ['이탈', '계약 확정'].includes(out[0]);
     $('qDrop').hidden = out[0] !== '이탈'; $('qNext').hidden = closing;
     if (out[0] === '보류') { $('qAct').value = '재연락'; $('qDue').value = plus(365); }
+    if (out[0] === '장기 관심') { $('qAct').value = '안부 확인'; $('qDue').value = plus(90); }
     if (out[0] === '미팅 잡힘') $('qAct').value = '상담 미팅';
     if (out[0] === '견적 보냄' || out[0] === '미팅 완료') $('qAct').value = '계약 의사 확인';
     if (out[0] === '부재중') { $('qAct').value = '재연락'; $('qDue').value = plus(1); }
@@ -9638,7 +9732,7 @@ async function cxFuMount(o, opts) {
   $('fuOpt').onclick = e => submitting(e.target, async () => { const r = await api({ action: 'cx_fu_state', id: o.id, state: 'optout' }); reopen(r.item); });
 }
 
-const EV = { data: null, cur: '', targets: null, flt: { groups: ['신규문의', '첫 상담', '통화완료', '대면미팅완료', '견적', '보류', '종료'], months: '0' } };
+const EV = { data: null, cur: '', targets: null, flt: { groups: ['신규문의', '첫 상담', '통화완료', '대면미팅완료', '견적', '보류', '장기 관심', '종료'], months: '0' } };
 function evDate(e) {
   const f = s => { if (!s) return ''; const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`; };
   return f(e.start) + (e.end && e.end !== e.start ? ' ~ ' + f(e.end) : '') + (e.time ? ' ' + e.time : '');
@@ -10077,6 +10171,34 @@ function cxOpen(id) {
   }
 }
 
+function cxNowStr() { const d = new Date(); return today() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const CX_CAL_AT = {};
+function cxCalCheck(o) {
+  const c = CX_CAL_AT[o.id];
+  if (c && Date.now() - c.t < 60000) { if (c.r) cxCalShow(o, c.r); return; }
+  CX_CAL_AT[o.id] = { t: Date.now() };
+  apiNet({ action: 'cx_cal', id: o.id }).then(r => {
+    if (!r || !r.ok) return;
+    CX_CAL_AT[o.id].r = Object.assign({}, r, { item: null });
+    const box = $('meetCal'); if (!box || box.dataset.id !== o.id) return;
+    if (r.item) { cxReplace(r.item); cxRenderList(); cxOpen(o.id); toast(`캘린더에서 바뀐 미팅 시간을 반영했습니다 · ${r.moved.to.slice(5).replace('-', '/')}`); return; }
+    cxCalShow(o, r);
+  }).catch(() => {});
+}
+function cxCalShow(o, r) {
+  const box = $('meetCal'); if (!box || box.dataset.id !== o.id) return;
+    const dw = at => { const x = new Date(at.slice(0, 10) + 'T00:00:00'); return `${x.getMonth() + 1}/${x.getDate()}(${'일월화수목금토'[x.getDay()]}) ${at.slice(11)}`; };
+    const list = r.found.filter(f => f.at >= cxNowStr());
+    box.innerHTML = (r.gone ? '<div class="hint" style="color:var(--amber);margin-bottom:8px">연결된 캘린더 일정이 지워졌습니다. 다시 잡거나 취소하세요.</div>' : '') +
+      (list.length ? `<div class="cx-meet" style="margin-bottom:10px"><div class="hint" style="margin-bottom:6px">구글 캘린더에서 이 고객 일정을 찾았습니다</div>${list.map((f, i) => `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 0"><span><b>${esc(dw(f.at))}</b> · ${esc(f.title)}${f.place ? ' · ' + esc(f.place) : ''}</span><button class="btn ghost sm" type="button" data-link="${i}">이 일정으로 연결</button></div>`).join('')}</div>` : '');
+    box.querySelectorAll('[data-link]').forEach(b => b.onclick = () => submitting(b, async () => {
+      const f = list[+b.dataset.link];
+      const d = await api({ action: 'cx_meet_link', id: o.id, cal: f.cal, ev: f.ev });
+      delete CX_CAL_AT[o.id];
+      cxReplace(d.item); cxRenderList(); cxOpen(o.id); toast('캘린더 일정을 연결했습니다');
+    }));
+}
+
 function cxOpenInner(id) {
   const o = cxNorm(CX.items.find(x => x.id === id) || null);
   if (!o) return;
@@ -10154,7 +10276,9 @@ function cxOpenInner(id) {
 
     <div class="card" id="meetCard">
       <h4>상담 미팅 일정</h4>
-      ${o.meetingAt ? `<div class="cx-meet"><b>${esc(o.meetingAt.replace('-', '.').replace('-', '.'))}</b>${o.meetingPlace ? ' · ' + esc(o.meetingPlace) : ''}<div class="hint">구글 캘린더에 등록되어 있습니다.</div></div>
+      <div id="meetCal"></div>
+      ${o.meetingAt && o.meetingAt < cxNowStr() ? `<div class="hint" style="margin-bottom:10px">지난 미팅 ${esc(o.meetingAt.replace('-', '.').replace('-', '.'))}${o.meetingPlace ? ' · ' + esc(o.meetingPlace) : ''} — 다음 미팅이 잡히면 아래에서 새로 잡거나 캘린더 일정을 연결하세요.</div>` : ''}
+      ${o.meetingAt && o.meetingAt >= cxNowStr() ? `<div class="cx-meet"><b>${esc(o.meetingAt.replace('-', '.').replace('-', '.'))}</b>${o.meetingPlace ? ' · ' + esc(o.meetingPlace) : ''}<div class="hint">구글 캘린더에 등록되어 있습니다.</div></div>
         <div class="actions"><button class="btn danger" type="button" id="mCancel">미팅 취소</button><button class="btn ghost" type="button" id="mEdit">일정 변경</button></div>` : `
         <div class="cx-when">
           <div class="f"><label for="mDate">날짜</label><input type="date" id="mDate" min="${today()}"></div>
@@ -10223,6 +10347,7 @@ function cxOpenInner(id) {
   });
   body.querySelectorAll('#rejSeg button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
 
+  if ($('meetCal')) { $('meetCal').dataset.id = o.id; cxCalCheck(o); }
   const saveMeeting = async payload => {
     const d = await api(Object.assign({ action: 'cx_meeting', id: o.id }, payload));
     cxReplace(d.item); cxRenderList(); cxOpen(o.id);
