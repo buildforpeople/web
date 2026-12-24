@@ -1341,7 +1341,7 @@
 <body>
 
 
-<script>const APP_VER = '3.4', APP_DATE = '2026.12.24';
+<script>const APP_VER = '3.5', APP_DATE = '2026.12.24';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -5137,7 +5137,7 @@ async function renderCardTab() {
           <span class="cr-sub"><span class="ca-when">${esc(String(o.paidAt).slice(5, 10).replace('-', '/'))}</span>
             <span class="ca-who">${esc(o.owner || '미매칭')}</span>
             ${o.kind ? `<span class="tag">${esc(o.kind)}</span>` : '<span class="tag warn-tag">분류 없음</span>'}
-            ${o.trade ? `<span class="tag">${esc(o.trade)}</span>` : (caBig(o) ? '<span class="tag warn-tag">공종 필요</span>' : '')}
+            ${o.trade ? `<span class="tag">${esc(o.trade)}</span>` : (caBig(o) && !caHq(o) ? '<span class="tag warn-tag">공종 필요</span>' : '')}
             ${caBig(o) && !(o.files || []).length ? '<span class="tag warn-tag">증빙 필요</span>' : ''}
             ${o.siteCode ? `<span class="code">${esc(o.siteCode)}</span>` : '<span class="tag warn-tag">현장 없음</span>'}
             ${o.memo ? '<span class="ca-memo">' + esc(o.memo) + '</span>' : ''}${(o.files || []).length ? ' 📎' : ''}</span>
@@ -5201,7 +5201,8 @@ function caPeriodSelect() {
     <optgroup label="월">${months.map(m => opt(m, m.slice(0, 4) + '년 ' + Number(m.slice(5, 7)) + '월')).join('')}</optgroup>
   </select>`;
 }
-function caLacks(o) { return caBig(o) && (!o.trade || !(o.files || []).length); }
+function caHq(o) { return String(o.siteCode || '').toUpperCase() === 'HQ'; }
+function caLacks(o) { return caBig(o) && ((!o.trade && !caHq(o)) || !(o.files || []).length); }
 
 const CA_COLS = {
   kind:     { label: '분류',     val: o => o.kind || '' },
@@ -5331,7 +5332,7 @@ function caRowHtml(o) {
     <td class="r"><input data-f="amount" class="amt ${o.amount < 0 ? 'minus' : ''}" inputmode="numeric" value="${Number(o.amount || 0).toLocaleString()}"></td>
     <td class="memo"><input data-f="memo" list="caMemoList" autocomplete="off" value="${esc(o.memo || '')}" placeholder="${esc(o.store || '')}"></td>
     <td><select data-f="siteCode" class="${o.siteCode ? '' : 'need'}">${siteOpts}</select>${moved ? '<small class="ca-moved">이동됨</small>' : ''}</td>
-    <td><select data-f="trade" class="${big && !o.trade ? 'need' : ''}">${tradeOptsHtml}</select></td>
+    <td><select data-f="trade" class="${big && !o.trade && !caHq(o) ? 'need' : ''}">${tradeOptsHtml}</select></td>
     <td class="who"><select data-f="card" class="${o.owner ? '' : 'need'}" title="${esc(o.owner || '미매칭')}${o.last4 ? ' · ' + esc(o.last4) : ''}">${caCardOpts(o)}</select></td>
     <td class="c"><button type="button" class="ca-clip ${big && !nf ? 'need' : ''}" data-act="open">${nf ? '📎' + nf : (big ? '필요' : '+')}</button></td>
   </tr>`;
@@ -5629,7 +5630,7 @@ function caOpen(id) {
     <div class="card">
       <div class="f"><label>현장</label><select id="cSite"><option value="">선택</option>${S.sites.map(s => `<option value="${esc(s.code)}" ${s.code === o.siteCode ? 'selected' : ''}>${esc(s.code)} ${esc(s.name)}</option>`).join('')}</select></div>
       <div class="f"><span class="lb">분류</span>${segHtml('cKind', CA.kinds, o.kind || '기타')}</div>
-      <div class="f"><label>공종 <span class="hint">${big ? '(10만원 이상 필요)' : '(선택)'}</span></label><select id="cTrade">${tradeOpts(CA.tradeGroups, CA.trades, o.trade, '선택')}</select></div>
+      <div class="f"><label>공종 <span class="hint">${big && !caHq(o) ? '(10만원 이상 필요)' : caHq(o) ? '(본사는 비워 두세요)' : '(선택)'}</span></label><select id="cTrade">${tradeOpts(CA.tradeGroups, CA.trades, o.trade, '선택')}</select></div>
       <div class="f"><label>지출내용</label><input type="text" id="cMemo" value="${esc(o.memo)}" placeholder="예: 데크자재_부소포함 일체"></div>
       <div class="cx-when"><div class="f"><label>가맹점</label><input type="text" id="cStore" value="${esc(o.store)}"></div>
         <div class="f"><label>금액</label><input type="text" id="cAmt" inputmode="numeric" value="${Number(o.amount || 0).toLocaleString()}"></div></div>
