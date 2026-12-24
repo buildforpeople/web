@@ -1319,7 +1319,7 @@
 <body>
 
 
-<script>const APP_VER = '3.2', APP_DATE = '2026.12.24';
+<script>const APP_VER = '3.3', APP_DATE = '2026.12.24';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -9078,7 +9078,7 @@ function crOpen(id) {
     <div class="card">
       <h4>${isC ? '의견 남기기' : '메모'}</h4>
       <div class="f"><textarea id="cNote" rows="2" placeholder="${isC ? '궁금한 점이나 요청을 남겨주세요. 담당자가 확인합니다.' : '진행 관련 메모 (처리 이력에 남습니다)'}"></textarea></div>
-      <div class="actions">${crCanDelete(o) ? '<button class="btn danger ghost" type="button" id="cDelete">삭제</button>' : ''}${crCanEdit(o) ? '<button class="btn ghost" type="button" id="cEdit">요청 수정</button>' : ''}${crCanCancel(o) ? '<button class="btn danger" type="button" id="cCancel">요청 취소</button>' : ''}<button class="btn ghost" type="button" id="cSave">${isC ? '의견 보내기' : '메모 저장'}</button></div>
+      <div class="actions">${crShowEdit(o) ? '<button class="btn ghost" type="button" id="cEdit">수정</button>' : ''}${crShowEdit(o) ? '<button class="btn danger ghost" type="button" id="cDelete">삭제</button>' : ''}<button class="btn ghost" type="button" id="cSave">${isC ? '의견 보내기' : '메모 저장'}</button></div>
     </div>
     <div class="card">
       <h4>사진·자료 ${isC ? '보내기' : '업로드'}</h4>
@@ -9091,10 +9091,11 @@ function crOpen(id) {
   body.querySelectorAll('[data-file]').forEach(b => { crThumb(o, b); b.onclick = () => crViewFile(o, b.dataset.file); });
   fileStack(body.querySelector('#cFiles'));
   const ed = body.querySelector('#cEdit');
-  if (ed) ed.onclick = () => crEditForm(o);
+  if (ed) ed.onclick = () => crCanEdit(o) ? crEditForm(o) : toast(o.status === '완료' ? '완료된 요청은 수정할 수 없습니다' : '검토가 시작된 요청은 관리자만 수정할 수 있습니다');
   if (body.querySelector('#actBox')) crActionForm(o, s, body.querySelector('#actBox'));
   const del = body.querySelector('#cDelete');
   if (del) del.onclick = e => submitting(e.target, async () => {
+    if (!crCanDelete(o)) { toast('검토가 시작된 요청은 관리자만 삭제할 수 있습니다'); return; }
     if (!confirm(`${o.id} "${o.title}"을(를) 삭제할까요?\n처리 이력과 첨부 파일도 함께 지워지며 되돌릴 수 없습니다.`)) return;
     await api({ action: 'cr_delete', id: o.id });
     CR.items = CR.items.filter(x => x.id !== o.id);
@@ -9122,6 +9123,7 @@ function crOpen(id) {
 }
 
 function crEditableSt(o) { return o.status === '설계검토' || o.status === '취소' || (o.status === '건축주확인' && o.fastTrack && !o.ownerConfirmAt); }
+function crShowEdit(o) { return S.me.role !== 'client' && (S.me.role === 'admin' || o.mine); }
 function crCanEdit(o) {
   if (S.me.role === 'client') return false;
   return (S.me.role === 'admin' && o.status !== '완료') || (o.mine && crEditableSt(o));
