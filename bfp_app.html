@@ -387,6 +387,11 @@
     .compare { grid-template-columns: 1fr; }
   }
   input[type=file] { width: 100%; font-size: 14px; color: var(--muted); }
+  .fstack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .fstack .hint { flex-basis: 100%; }
+  .fstack-i { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; color: var(--text); background: var(--surface); }
+  .fstack-i button { border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; padding: 2px 6px; cursor: pointer; }
+  .fstack-i button:hover { color: var(--ink); }
   input[type=file]::file-selector-button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 14px; font-weight: 600; margin-right: 10px; font-family: inherit; cursor: pointer; }
   .fab { display: none; }
 
@@ -1314,7 +1319,7 @@
 <body>
 
 
-<script>const APP_VER = '3.1', APP_DATE = '2026.12.22';
+<script>const APP_VER = '3.2', APP_DATE = '2026.12.24';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -5857,7 +5862,7 @@ function rpForm(item, date) {
     <datalist id="rpTeams">${teams.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     <div class="card">
       <div class="cx-when">
-        <div class="f"><label>날짜</label><input type="date" id="rDate" value="${esc(date)}" max="${today()}" ${editing ? 'disabled' : ''}></div>
+        <div class="f"><label>날짜</label><input type="date" id="rDate" value="${esc(date)}" max="${today()}"></div>
         <div class="f"><label>기온 (최저/최고)</label><div style="display:flex;gap:6px"><input type="number" id="rTmin" placeholder="최저" value="${esc(item ? item.tempMin : '')}"><input type="number" id="rTmax" placeholder="최고" value="${esc(item ? item.tempMax : '')}"></div></div>
       </div>
       <div class="f"><span class="lb">날씨</span>${segHtml('rW', RP.meta.weather, item ? item.weather : '맑음')}</div>
@@ -5901,7 +5906,7 @@ function rpForm(item, date) {
     </div>
     <div class="actions sticky"><button class="btn ghost" type="button" id="rClose">닫기</button><button class="btn" type="button" id="rSave">${editing ? '수정 저장' : '보고 등록'}</button></div>`);
   api({ action: 'sc_get', siteCode: s.code }).then(g => {
-    const d0 = (editing ? item.date : $('rDate').value) || today();
+    const d0 = $('rDate').value || today();
     const od = scOverdue(g.tasks);
     if ($('rPlan') && g.canEdit !== false) {
       const plan = (g.tasks || []).filter(t => t.id && t.status !== '완료' && t.start && t.end && t.start <= d0 && t.end >= d0 && !/^\[자재\]/.test(t.name));
@@ -5981,12 +5986,12 @@ function rpForm(item, date) {
       name: r.querySelector('.eName').value === '기타' ? r.querySelector('.eOther').value : r.querySelector('.eName').value,
       qty: r.querySelector('.eQty').value, note: r.querySelector('.eNote').value }));
     await api({
-      action: 'rp_save', id: editing ? item.id : '', siteCode: s.code, date: editing ? item.date : $('rDate').value,
+      action: 'rp_save', id: editing ? item.id : '', siteCode: s.code, date: $('rDate').value,
       weather: segVal(body, 'rW'), tempMin: $('rTmin').value, tempMax: $('rTmax').value,
       tomorrow: $('rTomorrow').value, note: $('rNote').value, work, materials, equipment,
-      photoRefs: (await rpUploadPhotos($('rTbm'), s.code, editing ? item.date : $('rDate').value, e.target)).map(p => ({ ...p, tbm: true })).concat(await rpUploadPhotos($('rPhotos'), s.code, editing ? item.date : $('rDate').value, e.target)), removePhotos: removed
+      photoRefs: (await rpUploadPhotos($('rTbm'), s.code, $('rDate').value, e.target)).map(p => ({ ...p, tbm: true })).concat(await rpUploadPhotos($('rPhotos'), s.code, $('rDate').value, e.target)), removePhotos: removed
     });
-    const doneIds = [...body.querySelectorAll('#rDone input:checked')].map(x => x.value), dDate = editing ? item.date : $('rDate').value;
+    const doneIds = [...body.querySelectorAll('#rDone input:checked')].map(x => x.value), dDate = $('rDate').value;
     for (const id of doneIds) { try { await api({ action: 'sc_task', id, fields: { status: '완료', doneDate: dDate } }); } catch (x) {} }
     if (doneIds.length) SC.site = null;
     RP.site = null; OV.site = null; closeSheet(); await rpLoad(S.siteCode); renderSiteTab(); toast((editing ? '수정했습니다' : '현장보고를 등록했습니다') + (doneIds.length ? ` · 공정 ${doneIds.length}건 완료` : ''));
@@ -8955,6 +8960,23 @@ function bindSegs(root, onChange) {
 }
 function segVal(root, name) { const b = root.querySelector(`[data-seg="${name}"] [aria-pressed="true"]`); return b ? b.dataset.v : ''; }
 
+function fileStack(input) {
+  if (!input || input._stack) return;
+  input._stack = true;
+  let keep = [];
+  const list = document.createElement('div'); list.className = 'fstack'; input.after(list);
+  const draw = () => {
+    const dt = new DataTransfer(); keep.forEach(f => dt.items.add(f)); input.files = dt.files;
+    list.innerHTML = keep.length ? `<span class="hint">${keep.length}개 선택됨 · 버튼을 다시 눌러 더 추가할 수 있습니다</span>` + keep.map((f, i) => `<span class="fstack-i">${esc(f.name)}<button type="button" aria-label="빼기" data-i="${i}">×</button></span>`).join('') : '';
+    list.querySelectorAll('button').forEach(b => b.onclick = () => { keep.splice(+b.dataset.i, 1); draw(); });
+  };
+  input.addEventListener('change', () => {
+    const add = [...input.files].filter(f => !keep.some(k => k.name === f.name && k.size === f.size && k.lastModified === f.lastModified));
+    keep = keep.concat(add).slice(0, 20); draw();
+  });
+  input._stackClear = () => { keep = []; draw(); };
+}
+
 async function readFiles(input) {
   const out = [];
   for (const f of Array.from(input.files || [])) {
@@ -8999,6 +9021,7 @@ function crNewForm() {
     </div>` : ''}
     <div class="actions sticky"><button class="btn ghost" type="button" id="nCancel">닫기</button><button class="btn" type="button" id="nSave">접수</button></div>`);
   bindSegs(body);
+  fileStack(body.querySelector('#nFiles'));
   body.querySelector('#nCancel').onclick = closeSheet;
   if (canFast) {
     body.querySelector('#nFast').onchange = e => body.querySelector('#nFastBox').hidden = !e.target.checked;
@@ -9055,7 +9078,7 @@ function crOpen(id) {
     <div class="card">
       <h4>${isC ? '의견 남기기' : '메모'}</h4>
       <div class="f"><textarea id="cNote" rows="2" placeholder="${isC ? '궁금한 점이나 요청을 남겨주세요. 담당자가 확인합니다.' : '진행 관련 메모 (처리 이력에 남습니다)'}"></textarea></div>
-      <div class="actions">${S.me.role === 'admin' ? '<button class="btn danger ghost" type="button" id="cDelete">삭제</button>' : ''}${crCanCancel(o) ? '<button class="btn danger" type="button" id="cCancel">요청 취소</button>' : ''}<button class="btn ghost" type="button" id="cSave">${isC ? '의견 보내기' : '메모 저장'}</button></div>
+      <div class="actions">${crCanDelete(o) ? '<button class="btn danger ghost" type="button" id="cDelete">삭제</button>' : ''}${crCanEdit(o) ? '<button class="btn ghost" type="button" id="cEdit">요청 수정</button>' : ''}${crCanCancel(o) ? '<button class="btn danger" type="button" id="cCancel">요청 취소</button>' : ''}<button class="btn ghost" type="button" id="cSave">${isC ? '의견 보내기' : '메모 저장'}</button></div>
     </div>
     <div class="card">
       <h4>사진·자료 ${isC ? '보내기' : '업로드'}</h4>
@@ -9066,6 +9089,9 @@ function crOpen(id) {
     <div class="card"><h4>처리 이력</h4><ul class="timeline" id="histList"><li class="t">불러오는 중...</li></ul></div>`);
 
   body.querySelectorAll('[data-file]').forEach(b => { crThumb(o, b); b.onclick = () => crViewFile(o, b.dataset.file); });
+  fileStack(body.querySelector('#cFiles'));
+  const ed = body.querySelector('#cEdit');
+  if (ed) ed.onclick = () => crEditForm(o);
   if (body.querySelector('#actBox')) crActionForm(o, s, body.querySelector('#actBox'));
   const del = body.querySelector('#cDelete');
   if (del) del.onclick = e => submitting(e.target, async () => {
@@ -9093,6 +9119,47 @@ function crOpen(id) {
     const el = $('histList'); if (!el) return;
     el.innerHTML = d.items.length ? d.items.map(h => `<li><div class="t">${esc(h.at)} · ${esc(h.by)}</div><b>${esc(h.step)}</b>${h.note ? ' — ' + esc(h.note) : ''}</li>`).join('') : '<li class="t">이력 없음</li>';
   }).catch(() => {});
+}
+
+function crEditableSt(o) { return o.status === '설계검토' || o.status === '취소' || (o.status === '건축주확인' && o.fastTrack && !o.ownerConfirmAt); }
+function crCanEdit(o) {
+  if (S.me.role === 'client') return false;
+  return (S.me.role === 'admin' && o.status !== '완료') || (o.mine && crEditableSt(o));
+}
+function crCanDelete(o) {
+  if (S.me.role === 'client') return false;
+  return S.me.role === 'admin' || (o.mine && crEditableSt(o));
+}
+
+function crEditForm(o) {
+  const before = o.attachments.filter(f => f.kind === '요청');
+  const body = openSheet('요청 수정', esc(o.id), `
+    <div class="card">
+      <div class="f"><label for="eTrade">공종</label><select id="eTrade">${tradeOpts(CR.meta.tradeGroups, CR.meta.trades, o.trade, '선택')}</select></div>
+      <div class="f"><label for="eTitle">제목</label><input type="text" id="eTitle" maxlength="80" value="${esc(o.title)}"></div>
+      <div class="f"><label for="eContent">요청 내용</label><textarea id="eContent" rows="5">${esc(o.content || '')}</textarea></div>
+      <div class="f"><span class="lb">요청 경로</span>${segHtml('eRoute', CR.meta.routes, o.route)}</div>
+      <div class="f"><label for="eReq">요청자</label><input type="text" id="eReq" value="${esc(o.requester || '')}"></div>
+    </div>
+    <div class="card">
+      <h4>사진·도면 (변경 전)</h4>
+      ${before.length ? `<div class="fstack">${before.map(f => `<label class="fstack-i"><input type="checkbox" class="eRm" value="${esc(f.id)}"> 지우기 · ${esc(f.name)}</label>`).join('')}</div>` : '<div class="hint">첨부 없음</div>'}
+      <div class="f" style="margin-top:10px"><input type="file" id="eFiles" multiple accept="image/*,.pdf,.dwg,.dxf"></div>
+    </div>
+    <div class="actions sticky"><button class="btn ghost" type="button" id="eClose">닫기</button><button class="btn" type="button" id="eSave">수정 저장</button></div>`);
+  bindSegs(body);
+  fileStack(body.querySelector('#eFiles'));
+  body.querySelector('#eClose').onclick = () => crOpen(o.id);
+  body.querySelector('#eSave').onclick = e => submitting(e.target, async () => {
+    const removeFiles = [...body.querySelectorAll('.eRm:checked')].map(x => x.value);
+    if (removeFiles.length && !confirm(`사진·도면 ${removeFiles.length}개를 지웁니다. 계속할까요?`)) return;
+    await crDo(o, {
+      act: 'edit', trade: body.querySelector('#eTrade').value, title: body.querySelector('#eTitle').value,
+      content: body.querySelector('#eContent').value, route: segVal(body, 'eRoute'), requester: body.querySelector('#eReq').value,
+      removeFiles, files: await readFiles(body.querySelector('#eFiles'))
+    });
+    toast('수정했습니다');
+  });
 }
 
 function crCanCancel(o) {
@@ -9187,6 +9254,7 @@ function crActionForm(o, s, box) {
       <div class="actions"><button class="btn" type="button" data-a="site_done">현장 확인 완료</button></div>`;
   }
   box.innerHTML = html;
+  box.querySelectorAll('.aFiles').forEach(fileStack);
   bindSegs(box);
   if (box.querySelector('.aAmount')) bindWonReader(box.querySelector('.aAmount'), box.querySelector('.won-read'));
 
