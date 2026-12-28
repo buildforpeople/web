@@ -486,6 +486,12 @@
   .log-kind.k-단계 { background: var(--blue-soft); color: var(--blue); }
   .timeline .content { white-space: pre-wrap; font-size: 14px; }
   .cx-meet { background: var(--green-soft); border-radius: 8px; padding: 10px 12px; font-size: 15px; }
+  .qt-row { border-top: 1px solid var(--line); padding: 10px 0; }
+  .qt-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .qt-inline { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .qt-inline input { width: auto; }
+  .qt-new { border: 1px solid var(--line2); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .qt-log { margin-top: 8px; }
   .cx-meet b { font-size: 17px; }
   .cx-clean-list { max-height: 320px; overflow-y: auto; font-size: 14px; display: grid; gap: 6px; }
   .check + .check { margin-top: 6px; }
@@ -1342,7 +1348,7 @@
 <body>
 
 
-<script>const APP_VER = '3.6', APP_DATE = '2026.12.28';
+<script>const APP_VER = '3.7', APP_DATE = '2026.12.29';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1402,7 +1408,7 @@ function getToken() {
 }
 
 const API_READ = /^(me|dyk|ov_site|ov_all|rp_list|rp_get|sc_get|si_list|sb_list|dt_list|pf_get|st_get|fb_board|fb_done|es_bench|es_list|lb_data|ci_list|ci_signs|cm_list|cr_list|cr_all|cr_meta|cr_history|cx_list|cx_meta|cx_logs|ds_get|ds_meta|ca_list|iv_list|vw_list|oa_list|rp_sign_get|dc_list|cx_brief|dx_get|ev_list|ev_targets)$/;
-const API_FILE_READ = /^(ci_file|rp_photo|rp_photos|rp_daily|iv_photo|si_photo|sb_photo|dt_file|pf_file|ca_file|ca_files|cr_file|cx_file|cx_analyze|dc_view|sc_preview|dx_file|dx_ifc_get|cx_fu_draft|ov_home|cx_cal)$/;
+const API_FILE_READ = /^(ci_file|rp_photo|rp_photos|rp_daily|iv_photo|si_photo|sb_photo|dt_file|pf_file|ca_file|ca_files|cr_file|cx_file|cx_analyze|dc_view|sc_preview|dx_file|dx_ifc_get|cx_fu_draft|ov_home|cx_cal|cx_qt_list|cx_qt_logs)$/;
 const AC = { mem: {}, flight: {}, pending: false, timer: null };
 function acKey(body) {
   const b = Object.assign({}, body); delete b.idToken;
@@ -10234,6 +10240,92 @@ function cxCalShow(o, r) {
     }));
 }
 
+function qtCan() { return S.me.role === 'admin' || S.me.team === '공무'; }
+const QT = {};
+function qtMount(o, fresh) {
+  const box = $('qtCard'); if (!box) return;
+  box.dataset.id = o.id;
+  const show = r => { if ($('qtCard') && $('qtCard').dataset.id === o.id) qtRender(o, r); };
+  if (!fresh && QT[o.id]) show(QT[o.id]);
+  apiNet({ action: 'cx_qt_list', id: o.id }).then(r => { if (r && r.ok) { QT[o.id] = r; show(r); } })
+    .catch(e => { box.querySelector('.hint') && (box.querySelector('.hint').textContent = e.message); });
+}
+function qtRender(o, r) {
+  const box = $('qtCard');
+  const md = v => v ? v.slice(5).replace('-', '/') : '';
+  const tone = { '공유 중': 'var(--accent)', '기간 끝': 'var(--muted)', '닫힘': 'var(--muted)' };
+  box.innerHTML = `<div style="display:flex;align-items:center"><h4 style="margin:0">견적서 공유</h4><button class="btn ghost" type="button" id="qtNew" style="margin-left:auto;padding:5px 12px">+ 견적서 공유</button></div>
+    <div class="hint" style="margin:4px 0 10px">PDF·엑셀 견적서를 건축주에게 링크로 보냅니다. 휴대폰 문자 인증 후 기간 안에만 열리고, 인쇄하면 이름·연락처가 워터마크로 찍힙니다.</div>
+    <div id="qtForm"></div>
+    ${r.items.length ? r.items.map(q => `<div class="qt-row" data-q="${esc(q.id)}">
+      <div><b>${esc(q.fileName)}</b> <span class="tag" style="color:${tone[q.state]}">${esc(q.state)}</span></div>
+      <div class="hint">${esc(q.name)} · ${esc(q.phone)} · ${esc(md(q.expires))}까지 · 조회 ${q.views}회${q.lastView ? ' (최근 ' + esc(md(q.lastView.slice(0, 10))) + q.lastView.slice(10) + ')' : ''} · 인쇄 ${q.prints}회 · ${esc(q.createdBy)} ${esc(md(q.createdAt.slice(0, 10)))}</div>
+      <div class="qt-act">
+        <button class="btn ghost sm" type="button" data-qa="copy">링크 복사</button>
+        ${q.state === '공유 중' && r.sms ? '<button class="btn ghost sm" type="button" data-qa="send">문자 보내기</button>' : ''}
+        <button class="btn ghost sm" type="button" data-qa="exp">${q.state === '공유 중' ? '기간 변경' : '다시 열기'}</button>
+        ${q.state === '공유 중' ? '<button class="btn danger ghost sm" type="button" data-qa="close">닫기</button>' : ''}
+        <button class="btn ghost sm" type="button" data-qa="log">기록</button>
+      </div><div class="qt-more"></div></div>`).join('') : '<div class="hint">공유한 견적서가 없습니다.</div>'}`;
+  const redo = d => { if (d && d.item) { const i = r.items.findIndex(x => x.id === d.item.id); if (i >= 0) r.items[i] = d.item; else r.items.unshift(d.item); } qtRender(o, r); };
+  box.querySelector('#qtNew').onclick = () => qtForm(o, r, redo);
+  box.querySelectorAll('.qt-row').forEach(row => {
+    const q = r.items.find(x => x.id === row.dataset.q), more = row.querySelector('.qt-more');
+    row.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => {
+      const k = b.dataset.qa;
+      if (k === 'copy') {
+        navigator.clipboard.writeText(q.url).then(() => toast('링크를 복사했습니다. 건축주 본인 휴대폰으로만 열립니다.')).catch(() => prompt('아래 링크를 복사하세요', q.url));
+      } else if (k === 'send') {
+        if (!confirm(`${q.name}님(${q.phone})에게 견적서 링크 문자를 보낼까요?`)) return;
+        submitting(b, async () => { const d = await api({ action: 'cx_qt_send', qid: q.id }); redo(d); toast('문자 발송 대기열에 넣었습니다'); });
+      } else if (k === 'close') {
+        if (!confirm('이 견적서 공유를 지금 닫을까요? 건축주가 더 이상 열 수 없습니다.')) return;
+        submitting(b, async () => { const d = await api({ action: 'cx_qt_set', qid: q.id, close: true }); redo(d); toast('공유를 닫았습니다'); });
+      } else if (k === 'exp') {
+        const def = q.expires >= today() ? q.expires : (() => { const d = new Date(); d.setDate(d.getDate() + 7); return ymd(d); })();
+        more.innerHTML = `<div class="qt-inline"><label>마지막 조회일</label><input type="date" class="qtExp" value="${esc(def)}" min="${today()}"><button class="btn sm" type="button">저장</button></div>`;
+        const sv = more.querySelector('button');
+        sv.onclick = () => submitting(sv, async () => { const d = await api({ action: 'cx_qt_set', qid: q.id, expires: more.querySelector('.qtExp').value }); redo(d); toast('조회 기간을 바꿨습니다'); });
+      } else if (k === 'log') {
+        if (more.innerHTML) { more.innerHTML = ''; return; }
+        more.innerHTML = '<div class="hint">불러오는 중...</div>';
+        apiNet({ action: 'cx_qt_logs', qid: q.id }).then(d => {
+          more.innerHTML = `<ul class="timeline qt-log">${d.items.length ? d.items.map(l => `<li><div class="t">${esc(l.at)}</div><b>${esc(l.kind)}</b>${l.text ? ' — ' + esc(l.text) : ''}</li>`).join('') : '<li class="t">기록 없음</li>'}</ul>`;
+        }).catch(e => { more.innerHTML = `<div class="hint">${esc(e.message)}</div>`; });
+      }
+    });
+  });
+}
+function qtForm(o, r, done) {
+  const f = $('qtForm'); if (!f) return;
+  if (f.innerHTML) { f.innerHTML = ''; return; }
+  const d14 = new Date(); d14.setDate(d14.getDate() + 14);
+  f.innerHTML = `<div class="qt-new">
+    <div class="f"><label for="qtFile">견적서 파일 (PDF·엑셀)</label><input type="file" id="qtFile" accept=".pdf,.xlsx,.xls,.xlsm,application/pdf"></div>
+    <div class="cx-when">
+      <div class="f"><label for="qtName">건축주 이름</label><input type="text" id="qtName" value="${esc(o.name || '')}"></div>
+      <div class="f"><label for="qtPhone">휴대폰 (본인 인증용)</label><input type="tel" id="qtPhone" value="${esc(o.phone || '')}" inputmode="tel" placeholder="010-0000-0000"></div>
+    </div>
+    <div class="f"><label for="qtExp">마지막 조회일</label><input type="date" id="qtExp" value="${ymd(d14)}" min="${today()}"><div class="hint">이 날이 지나면 견적서가 열리지 않습니다.</div></div>
+    ${r.sms ? '<label class="check f"><input type="checkbox" id="qtSms" checked> <span>건축주에게 링크 문자 보내기 <span class="hint">(밤 9시~아침 8시에는 아침에 발송)</span></span></label>' : '<div class="hint f">문자 발송 설정이 없어 링크는 복사해서 보내야 합니다.</div>'}
+    <div class="actions"><button class="btn ghost" type="button" id="qtCancel">취소</button><button class="btn" type="button" id="qtSave">공유 만들기</button></div></div>`;
+  f.querySelector('#qtCancel').onclick = () => { f.innerHTML = ''; };
+  f.querySelector('#qtSave').onclick = e => submitting(e.target, async () => {
+    const inp = f.querySelector('#qtFile');
+    if (!inp.files.length) throw new Error('견적서 파일을 선택하세요.');
+    const file = inp.files[0];
+    if (!/\.(pdf|xlsx|xls|xlsm)$/i.test(file.name)) throw new Error('PDF나 엑셀 파일만 올릴 수 있습니다.');
+    if (file.size > 15 * 1024 * 1024) throw new Error('파일이 15MB를 넘습니다.');
+    const data = await new Promise((res, rej) => { const x = new FileReader(); x.onload = () => res(String(x.result).split(',')[1]); x.onerror = rej; x.readAsDataURL(file); });
+    const d = await api({ action: 'cx_qt_create', id: o.id, name: f.querySelector('#qtName').value, phone: f.querySelector('#qtPhone').value,
+      expires: f.querySelector('#qtExp').value, sendSms: !!(f.querySelector('#qtSms') && f.querySelector('#qtSms').checked),
+      file: { name: file.name, type: file.type, data } });
+    f.innerHTML = '';
+    done(d);
+    toast(d.sent ? '견적서를 공유하고 링크 문자를 대기열에 넣었습니다' : '견적서를 공유했습니다. [링크 복사]로 보내세요');
+  });
+}
+
 function cxOpenInner(id) {
   const o = cxNorm(CX.items.find(x => x.id === id) || null);
   if (!o) return;
@@ -10280,6 +10372,7 @@ function cxOpenInner(id) {
     </div>
 
     ${cxPickCard(o)}
+    ${qtCan() ? '<div class="card" id="qtCard"><h4>견적서 공유</h4><div class="hint">불러오는 중...</div></div>' : ''}
     <div class="card"><h4>상담 기록</h4><ul class="timeline" id="xLogs"><li class="t">불러오는 중...</li></ul></div>
 
     <div class="card">
@@ -10341,6 +10434,7 @@ function cxOpenInner(id) {
     ${isAdmin ? `<div class="actions" style="margin-top:4px"><button class="btn danger" type="button" id="xDel">고객 삭제</button></div>` : ''}`);
 
   cxFuMount(o);
+  if ($('qtCard')) qtMount(o);
   const del = $('xDel');
   if (del) del.onclick = e => {
     const msg = `${o.name} 고객과 상담 기록을 삭제할까요?` + (o.siteCode ? `\n\n※ 현장 ${o.siteCode}와 연결된 고객입니다. 현장 정보는 그대로 남습니다.` : '') + '\n\n삭제한 자료는 고객관리_DB 시트의 "삭제보관" 탭에 보관됩니다.';
