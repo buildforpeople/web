@@ -365,6 +365,9 @@
   .timeline li::before { content: ""; position: absolute; left: -5px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--green-2); }
   .timeline .t { font-size: 12px; color: var(--muted); }
   .timeline .log-head { display: flex; align-items: center; gap: 8px; }
+  .log-att { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .log-file { border: 1px solid var(--line2); background: var(--bg); color: var(--accent); border-radius: 8px; padding: 4px 9px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .log-file.off { color: var(--muted); cursor: default; }
   .log-x { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 17px; line-height: 1; padding: 0 4px; border-radius: 6px; cursor: pointer; opacity: .4; }
   .log-x:hover { opacity: 1; color: var(--red); background: var(--red-soft); }
   .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 40; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 20px; }
@@ -1360,7 +1363,7 @@
 <body>
 
 
-<script>const APP_VER = '3.9', APP_DATE = '2026.12.29';
+<script>const APP_VER = '4.0', APP_DATE = '2026.12.29';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -9092,7 +9095,7 @@ function fileStack(input) {
 async function readFiles(input) {
   const out = [];
   for (const f of Array.from(input.files || [])) {
-    if (f.type.startsWith('image/') && f.type !== 'image/gif') {
+    if (/^image\/(jpeg|png|webp|bmp)$/.test(f.type)) {
       const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(f); });
       const k = Math.min(1, 1400 / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
@@ -10114,6 +10117,17 @@ function cxFilesHtml(o) {
     </div>`).join('')}</div>
     <div class="hint">${list.length}건 · 누르면 크게 볼 수 있습니다</div>`;
 }
+function cxLogText(o, t) {
+  const att = Array.isArray(o.attachments) ? o.attachments : [];
+  return String(t || '').split('\n').map(line => {
+    const m = line.match(/^\[첨부\] (.+)$/);
+    if (!m) return esc(line);
+    return '<span class="log-att">' + m[1].split(', ').map(n => {
+      const f = att.find(x => x.name === n);
+      return f ? `<button type="button" class="log-file" data-file="${esc(f.id)}">📎 ${esc(n)}</button>` : `<span class="log-file off">📎 ${esc(n)}</span>`;
+    }).join('') + '</span>';
+  }).join('\n');
+}
 async function cxFileUrl(o, fileId) {
   if (CR.urls[fileId]) return CR.urls[fileId];
   const d = await api({ action: 'cx_file', id: o.id, fileId });
@@ -10505,6 +10519,7 @@ function cxOpenInner(id) {
         <div class="f"><label for="xLogTime">시간</label><input type="time" id="xLogTime" value="${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}"></div>
       </div>
       <div class="f"><textarea id="xLog" rows="3" placeholder="통화·상담 내용, 희망 사항, 다음에 연락하기로 한 시점 등"></textarea></div>
+      <div class="f"><label for="xLogFiles">관련 파일 (선택, 10개까지)</label><input type="file" id="xLogFiles" multiple accept="image/*,.pdf,.dwg,.dxf,.hwp,.hwpx,.docx,.xlsx,.xls,.pptx,.zip"></div>
       <div class="hint" id="xLogHint"></div>
       <div class="actions"><button class="btn" type="button" id="xLogSave">기록 저장</button></div>
     </div>
@@ -10701,10 +10716,16 @@ function cxOpenInner(id) {
     }
     return update(f);
   });
+  fileStack($('xLogFiles'));
   body.querySelector('#xLogSave').onclick = e => submitting(e.target, async () => {
     const date = $('xLogDate').value;
     if (!date) throw new Error('날짜를 선택하세요.');
-    const d = await api({ action: 'cx_log', id: o.id, kind: segVal(body, 'kind'), text: $('xLog').value, at: date + ' ' + ($('xLogTime').value || '09:00') });
+    const fin = $('xLogFiles');
+    if (fin.files.length > 10) throw new Error('기록 하나에 파일은 10개까지 올릴 수 있습니다.');
+    if (!$('xLog').value.trim() && !fin.files.length) throw new Error('내용을 입력하세요.');
+    if (fin.files.length) e.target.textContent = `파일 ${fin.files.length}개 올리는 중...`;
+    const files = fin.files.length ? await readFiles(fin) : [];
+    const d = await api({ action: 'cx_log', id: o.id, kind: segVal(body, 'kind'), text: $('xLog').value, at: date + ' ' + ($('xLogTime').value || '09:00'), files });
     cxReplace(d.item); cxRenderList(); cxOpen(o.id);
     toast(d.autoStage ? `기록 저장 · 단계가 "${d.autoStage}"(으)로 바뀌었습니다` : '기록 저장');
   });
@@ -10744,8 +10765,9 @@ function cxOpenInner(id) {
         const head = `<div class="log-head"><b class="log-date">${esc(l.at.slice(0, 16).replace(/-/g, '.'))}</b><span class="log-kind k-${esc(l.kind.replace(/[^\w가-힣]/g, ''))}">${esc(l.kind)}</span><span class="t">${esc(l.by)}</span>${x}</div>`;
         return l.kind === 'AI 분석'
           ? `<li>${head}<details><summary>AI 분석 결과 보기</summary><div class="content" style="margin-top:6px">${esc(l.text)}</div></details></li>`
-          : `<li class="k-${esc(l.kind.replace(/[^\w가-힣]/g, ''))}">${head}<div class="content">${esc(l.text)}</div></li>`;
+          : `<li class="k-${esc(l.kind.replace(/[^\w가-힣]/g, ''))}">${head}<div class="content">${cxLogText(o, l.text)}</div></li>`;
       }).join('') : '<li class="t">기록 없음</li>';
+      el.querySelectorAll('.log-file[data-file]').forEach(b => b.onclick = () => cxViewFile(o, b.dataset.file));
       el.querySelectorAll('.log-x').forEach(b => b.onclick = () => {
         if (!confirm('이 상담 기록을 삭제할까요? 되돌릴 수 없습니다.')) return;
         submitting(b, async () => { await api({ action: 'cx_log_delete', id: o.id, row: b.dataset.row }); loadLogs(); toast('기록을 삭제했습니다'); });
