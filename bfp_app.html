@@ -1360,7 +1360,7 @@
 <body>
 
 
-<script>const APP_VER = '3.8', APP_DATE = '2026.12.29';
+<script>const APP_VER = '3.9', APP_DATE = '2026.12.29';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -10206,9 +10206,9 @@ function cxDxfText(buf) {
     .replace(/\\P/g, ' ').replace(/\\[A-Za-z][^;\\{}]*;/g, '').replace(/[{}]/g, '').replace(/%%[cCdDpP]/g, '').trim();
   return out.map(clean).filter(Boolean).join('\n');
 }
-function cxDwBind(card, form) {
+function cxDwBind(card, form, opt) {
   const inp = card.querySelector('#dwFile'), out = card.querySelector('#dwOut');
-  const cur = k => { const el = form.querySelector(`[data-k="${k}"]`); return el ? el.value : segVal(form, 'e_' + k); };
+  const cur = opt ? opt.cur : k => { const el = form.querySelector(`[data-k="${k}"]`); return el ? el.value : segVal(form, 'e_' + k); };
   const norm = v => String(v || '').replace(/[\s,]|㎡|평|m2/g, '').replace(/\.0$/, '');
   inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
@@ -10244,8 +10244,17 @@ function cxDwBind(card, form) {
     if (!rows.length) { out.innerHTML = '<div class="dw-warn">도면에서 채울 값을 찾지 못했습니다. 설계 개요나 면적표가 있는 page를 올려 주세요.</div>'; return; }
     out.innerHTML = `<table class="dw-tbl">${rows.join('')}</table>
       ${(r.warnings || []).length ? `<div class="dw-warn">확인 필요: ${r.warnings.map(esc).join(' · ')}</div>` : ''}
-      <div class="hint" style="margin-top:6px">빈 칸은 미리 체크했고, 값이 다른 칸(노란색)은 직접 골라 주세요. 채운 뒤 [등록]·[저장]을 눌러야 저장됩니다.</div>
-      <div class="actions"><button class="btn" type="button" id="dwApply">선택한 항목 채우기</button></div>`;
+      <div class="hint" style="margin-top:6px">${opt ? '빈 칸은 미리 체크했고, 값이 다른 칸(노란색)은 직접 골라 주세요. [고객 정보에 반영]을 누르면 바로 저장되고 도면은 자료에 첨부됩니다.' : '빈 칸은 미리 체크했고, 값이 다른 칸(노란색)은 직접 골라 주세요. 채운 뒤 [등록]을 눌러야 저장됩니다.'}</div>
+      <div class="actions"><button class="btn" type="button" id="dwApply">${opt ? '고객 정보에 반영' : '선택한 항목 채우기'}</button></div>`;
+    if (opt) {
+      out.querySelector('#dwApply').onclick = e => {
+        const f = {};
+        out.querySelectorAll('[data-dw]:checked').forEach(cb => f[cb.dataset.dw] = r[cb.dataset.dw]);
+        if (!Object.keys(f).length) { toast('체크한 항목이 없습니다'); return; }
+        submitting(e.target, () => opt.apply(f));
+      };
+      return;
+    }
     out.querySelector('#dwApply').onclick = () => {
       let n = 0;
       out.querySelectorAll('[data-dw]:checked').forEach(cb => {
@@ -10469,6 +10478,7 @@ function cxOpenInner(id) {
     </div>
 
     ${cxPickCard(o)}
+    ${cxDwHtml()}
     ${qtCan() ? '<div class="card" id="qtCard"><h4>견적서 공유</h4><div class="hint">불러오는 중...</div></div>' : ''}
     <div class="card"><h4>상담 기록</h4><ul class="timeline" id="xLogs"><li class="t">불러오는 중...</li></ul></div>
 
@@ -10532,6 +10542,7 @@ function cxOpenInner(id) {
 
   cxFuMount(o);
   if ($('qtCard')) qtMount(o);
+  cxDwBind($('dwCard'), body, { cur: k => o[k] || '', apply: async f => { await cxDwUpload($('dwCard'), o.id); await update(f); toast(`도면 값 ${Object.keys(f).length}개 반영`); } });
   const del = $('xDel');
   if (del) del.onclick = e => {
     const msg = `${o.name} 고객과 상담 기록을 삭제할까요?` + (o.siteCode ? `\n\n※ 현장 ${o.siteCode}와 연결된 고객입니다. 현장 정보는 그대로 남습니다.` : '') + '\n\n삭제한 자료는 고객관리_DB 시트의 "삭제보관" 탭에 보관됩니다.';
@@ -10700,7 +10711,6 @@ function cxOpenInner(id) {
   body.querySelector('#xEdit').onclick = () => {
     const card = $('sumCard');
     card.innerHTML = `<h4>고객 정보 수정</h4>
-      ${cxDwHtml().replace('<div class="card" id="dwCard">', '<div class="card" id="dwCard" style="margin:0 0 12px">')}
       <div class="f"><span class="lb">유입 경로</span><select data-k="source">${M.sources.map(x => `<option ${x === o.source ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
       <div class="f"><label>성함</label><input type="text" data-k="name" value="${esc(o.name)}"></div>
       <div class="f"><label>연락처</label><input type="text" data-k="phone" value="${esc(o.phone)}" inputmode="tel"></div>
@@ -10708,13 +10718,8 @@ function cxOpenInner(id) {
       ${CX_FIELDS.map(f => cxFieldInput(f, o[f[0]])).join('')}
       <div class="actions"><button class="btn ghost" type="button" id="eCancel">취소</button><button class="btn" type="button" id="eSave">저장</button></div>`;
     bindToggleSegs(card);
-    cxDwBind($('dwCard'), card);
     card.querySelector('#eCancel').onclick = () => cxOpen(o.id);
-    card.querySelector('#eSave').onclick = e => submitting(e.target, async () => {
-      const f = cxReadFields(card);
-      await cxDwUpload($('dwCard'), o.id);
-      await update(f);
-    });
+    card.querySelector('#eSave').onclick = e => submitting(e.target, () => update(cxReadFields(card)));
   };
   const ai = $('xAi');
   if (ai) ai.onclick = e => submitting(e.target, async () => {
