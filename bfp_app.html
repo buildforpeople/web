@@ -1363,7 +1363,7 @@
 <body>
 
 
-<script>const APP_VER = '4.0', APP_DATE = '2026.12.29';
+<script>const APP_VER = '4.1', APP_DATE = '2026.12.29';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -2377,8 +2377,8 @@ function renderSiteTab() {
   const s = currentSite();
   if (!s) { $('main').innerHTML = '<div class="panel empty"><h3>볼 수 있는 현장이 없습니다</h3>담당 현장이 필요하면 관리자에게 요청하세요.</div>'; return; }
 
-  const subs = S.me.role === 'client' ? ['대시보드', '설계', '현장보고', '공정표', '회의록', '공지', '스펙북', '서류함', '360 VIEW']
-    : ['대시보드', '현장보고', '출역', '공정표', '공종 완료', '회의록', '공지', '스펙북', '서류함', '360 VIEW'].concat(S.me.role === 'admin' || S.me.role === 'office' ? ['건축주 계정'] : []);
+  const subs = S.me.role === 'client' ? ['대시보드', '설계', '현장보고', '공정표', '회의록', '스펙북', '서류함', '360 VIEW']
+    : ['대시보드', '현장보고', '출역', '공정표', '공종 완료', '회의록', '스펙북', '서류함', '360 VIEW'].concat(S.me.role === 'admin' || S.me.role === 'office' ? ['건축주 계정'] : []);
   if (!subs.includes(S.siteSub)) S.siteSub = subs[0];
 
   $('main').innerHTML = `
@@ -6616,7 +6616,7 @@ function oaRender(el) {
         <h4 style="margin:0 0 10px">${esc(s.code)} ${esc(s.name)} 건축주 계정</h4>
         <dl class="kv" style="margin-bottom:12px"><dt>건축주</dt><dd>${esc(me.owner || '—')}</dd><dt>연락처</dt><dd>${esc(me.ownerPhone || '—')}</dd></dl>
         <div class="f"><label for="oaMail">구글 계정 이메일</label><input type="text" id="oaMail" inputmode="email" value="${esc(me.ownerEmail || '')}" placeholder="example@gmail.com, spouse@gmail.com"><small class="hint">부부 등 여러 명이면 쉼표로 구분해 3개까지 넣으세요.</small></div>
-        <div class="hint">여기에 넣은 구글 계정으로 로그인하면 이 현장의 <b>현장보고(작업 내용·사진)·공지</b>만 볼 수 있습니다. 인원·자재·장비·금액은 보이지 않습니다. 네이버 등 구글이 아닌 메일은 로그인되지 않습니다.</div>
+        <div class="hint">여기에 넣은 구글 계정으로 로그인하면 이 현장의 <b>현장보고(작업 내용·사진)·회의록 등</b>만 볼 수 있습니다. 인원·자재·장비·금액은 보이지 않습니다. 네이버 등 구글이 아닌 메일은 로그인되지 않습니다.</div>
         <div class="actions">${me.ownerEmail ? '<button class="btn danger" type="button" id="oaClear">계정 해제</button>' : ''}<button class="btn" type="button" id="oaSave">저장</button></div>
       </section>
       <section class="panel" style="margin-top:12px">
