@@ -365,6 +365,12 @@
   .timeline li::before { content: ""; position: absolute; left: -5px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--green-2); }
   .timeline .t { font-size: 12px; color: var(--muted); }
   .timeline .log-head { display: flex; align-items: center; gap: 8px; }
+  .cx-lm { border-left: 3px solid var(--accent); }
+  .cx-lm-h { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .cx-lm-h span { color: var(--muted); font-size: 13px; }
+  .cx-lm-t { margin-top: 6px; font-size: 14px; color: var(--text); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .cx-lm-p { margin-top: 8px; font-size: 13.5px; color: var(--amber); }
+  .cx-lm-p b { color: var(--ink); margin-right: 4px; }
   .log-att { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .log-file { border: 1px solid var(--line2); background: var(--bg); color: var(--accent); border-radius: 8px; padding: 4px 9px; font-size: 13px; cursor: pointer; font-family: inherit; }
   .log-file.off { color: var(--muted); cursor: default; }
@@ -1363,7 +1369,7 @@
 <body>
 
 
-<script>const APP_VER = '4.2', APP_DATE = '2026.12.29';
+<script>const APP_VER = '4.3', APP_DATE = '2026.12.29';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -9467,11 +9473,12 @@ function cxStale(o) {
   const idle = dayDiff(String(o.lastActivityAt).slice(0, 10), today());
   return idle >= (CX.meta ? CX.meta.staleDays : 14) && (!o.dueDate || o.dueDate <= today());
 }
-function cxOver(o) { return !cxClosed(o) && !cxWait(o) && o.dueDate && o.dueDate < today(); }
+function cxOver(o) { return !cxClosed(o) && !cxWait(o) && o.stage !== '장기 관심' && o.dueDate && o.dueDate < today(); }
 function cxDue(o) {
   if (cxClosed(o) || !o.dueDate) return { cls: '', text: '' };
   const d = dayDiff(today(), o.dueDate);
   if (cxWait(o)) return { cls: '', text: d < 0 ? '확답 대기' : d === 0 ? '오늘' : `D-${d}` };
+  if (o.stage === '장기 관심') return { cls: '', text: d <= 0 ? '안부 차례' : `안부 D-${d}` };
   if (d < 0) return { cls: 'over', text: `${-d}일 지남` };
   if (d === 0) return { cls: 'today', text: '오늘' };
   return { cls: '', text: `D-${d}` };
@@ -9528,7 +9535,7 @@ function cxWhy(o) {
   if (!o.dueDate) return { k: 3, cls: 'gray', t: '다음 할 일 없음' };
   const n = dayDiff(today(), o.dueDate);
   if (o.stage === '보류' && n > 7) return null;
-  if (o.stage === '장기 관심') return n <= 0 ? { k: 2, cls: 'blue', t: '안부 확인' } : null;
+  if (o.stage === '장기 관심') return n <= 0 ? { k: 2, cls: 'blue', t: '준비 기간 안부' } : null;
   if (n < 0) return { k: 1, cls: 'red', t: `기한 ${-n}일 지남` };
   if (n <= 7) return { k: 2, cls: n === 0 ? 'amber' : 'blue', t: n === 0 ? '오늘' : `${n}일 남음` };
   return null;
@@ -9612,7 +9619,7 @@ function cxBoardHtml() {
       : `<div class="cx-nx ${late ? 'late' : ''}">${o.stage === '보류' || o.stage === '장기 관심' ? (o.stage === '보류' ? '재연락 ' : '안부 ') + esc(String(o.dueDate || '미정').slice(2).replace(/-/g, '.')) : esc(o.nextAction || '다음 할 일 미정') + (o.dueDate ? ' · ' + cxMd(o.dueDate) : '')}</div>`}</div>`; };
   const end = CX.items.filter(o => cx6(o) === '종료' && cxHit(o));
   return `<div class="hint" style="margin-bottom:8px">카드를 끌어 단계를 옮깁니다. 붉은 글씨는 기한이 지난 건입니다.</div>
-    <div class="cx-board">${CX6_LIST.map(s => { let cs = CX.items.filter(o => cx6(o) === s && cxHit(o)); if (s === '보류' || s === '장기 관심') cs = cs.sort((a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'))); return `<div class="cx-col" data-s="${s}"><h4>${s}<span>${cs.length}</span></h4>${s === '보류' ? '<div class="cx-hold">1~2년 안 계획 · 재연락일 순<br>일주일 전부터 오늘 할 일에 표시</div>' : s === '장기 관심' ? '<div class="cx-hold">시기 미정 잠재 고객 · 경고 없음<br>3개월마다 안부 확인 · 행사 문자 대상</div>' : ''}${cs.map(card).join('')}</div>`; }).join('')}</div>
+    <div class="cx-board">${CX6_LIST.map(s => { let cs = CX.items.filter(o => cx6(o) === s && cxHit(o)); if (s === '보류' || s === '장기 관심') cs = cs.sort((a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'))); return `<div class="cx-col" data-s="${s}"><h4>${s}<span>${cs.length}</span></h4>${s === '보류' ? '<div class="cx-hold">1~2년 안 계획 · 재연락일 순<br>일주일 전부터 오늘 할 일에 표시</div>' : s === '장기 관심' ? '<div class="cx-hold">준비 기간 · 경고 없음<br>정한 주기(기본 45일)마다 안부 · 행사 문자 대상</div>' : ''}${cs.map(card).join('')}</div>`; }).join('')}</div>
     <details class="panel cx-closed" id="cxEnd" ${CX.endOpen ? 'open' : ''}><summary>종료 (반려·이탈) ${end.length} <span class="cr-sub">· 카드를 여기로 끌면 종료됩니다</span></summary><div class="cx-endlist">${end.map(o => `<div class="cx-card" draggable="true" data-cx="${esc(o.id)}"><b>${esc(o.name)}</b><div>${esc(o.stage)}${o.rejectReasons ? ' · ' + esc(o.rejectReasons) : ''}</div></div>`).join('')}</div></details>`;
 }
 function cxBindBoard(el) {
@@ -9707,7 +9714,7 @@ function cxQuick(id) {
     const closing = ['이탈', '계약 확정'].includes(out[0]);
     $('qDrop').hidden = out[0] !== '이탈'; $('qNext').hidden = closing;
     if (out[0] === '보류') { $('qAct').value = '재연락'; $('qDue').value = plus(365); }
-    if (out[0] === '장기 관심') { $('qAct').value = '안부 확인'; $('qDue').value = plus(90); }
+    if (out[0] === '장기 관심') { $('qAct').value = '안부 확인'; $('qDue').value = plus(Number(o.careDays) || 45); }
     if (out[0] === '미팅 잡힘') $('qAct').value = '상담 미팅';
     if (out[0] === '견적 보냄' || out[0] === '미팅 완료') $('qAct').value = '계약 의사 확인';
     if (out[0] === '부재중') { $('qAct').value = '재연락'; $('qDue').value = plus(1); }
@@ -9736,12 +9743,22 @@ function fuIsMobile() { return /Android|iPhone|iPad|iPod/i.test(navigator.userAg
 function fuSmsLink(phone, text) { return `sms:${String(phone || '').replace(/[^\d]/g, '')}${/iPhone|iPad|iPod/i.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(text)}`; }
 async function fuCopy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; } }
 
+function cxLastMeetHtml(o) {
+  const prep = o.stage === '장기 관심';
+  if (!o.lastMeetAt && !prep) return '';
+  const ago = o.lastMeetAt ? dayDiff(o.lastMeetAt.slice(0, 10), today()) : 0;
+  return `<div class="card cx-lm">
+    ${o.lastMeetAt ? `<div class="cx-lm-h"><b>마지막 미팅</b><span>${esc(cxMd(o.lastMeetAt.slice(0, 10)))}${o.lastMeetPlace ? ' · ' + esc(o.lastMeetPlace) : ''} · ${ago ? ago + '일 전' : '오늘'}</span></div>
+    ${o.lastMeetNote ? `<div class="cx-lm-t">${esc(o.lastMeetNote)}</div>` : ''}` : ''}
+    ${prep ? `<div class="cx-lm-p"><b>준비 기간</b> ${esc(o.holdReasons || '보류 이유 미입력')} · ${Number(o.careDays) || 45}일마다 안부${o.dueDate ? ' · 다음 ' + esc(cxMd(o.dueDate)) : ''}</div>` : ''}
+  </div>`;
+}
 async function cxFuMount(o, opts) {
-  const el = $('fuCard'); if (!el) return;
+  const el = o.stage === '장기 관심' ? $('fuCareCard') : $('fuCard'); if (!el) return;
   el.innerHTML = '<div class="card fu"><div class="hint">다음 안부 문자를 준비하는 중...</div></div>';
   let d;
   try { d = await api(Object.assign({ action: 'cx_fu_draft', id: o.id }, opts || {})); } catch (e) { el.innerHTML = ''; return; }
-  if (!$('fuCard')) return;
+  if (!el.isConnected) return;
   const reopen = async item => { cxReplace(item); cxDrawView(); closeSheet(); cxOpen(o.id); };
   if (d.step < 0) {
     el.innerHTML = d.stopped ? `<div class="card fu"><div class="fu-h"><b>후속 연락</b><span class="cr-sub">고객이 답해서 순서를 멈춰 두었습니다</span><button class="linkish" type="button" id="fuRe">다시 시작</button></div></div>` : '';
@@ -9749,7 +9766,7 @@ async function cxFuMount(o, opts) {
     return;
   }
   el.innerHTML = `<div class="card fu">
-    <div class="fu-h"><b>후속 연락 ${d.step + 1}/${d.total} · ${esc(d.label)}</b><span class="cr-sub">${o.dueDate ? '기한 ' + esc(cxMd(o.dueDate)) : ''}</span></div>
+    <div class="fu-h"><b>${d.care ? '준비 기간 안부' : `후속 연락 ${d.step + 1}/${d.total} · ${esc(d.label)}`}</b><span class="cr-sub">${o.dueDate ? '기한 ' + esc(cxMd(o.dueDate)) : ''}</span></div>
     ${d.call ? '<div class="hint">먼저 가볍게 전화해 보세요. 안 받으시면 아래 문자를 남기면 됩니다.</div>' : ''}
     ${d.optOut ? '<div class="cx-warn">문자 수신을 거부한 고객입니다. 회사 번호로는 보낼 수 없습니다.</div>' : ''}
     <div class="f" style="margin-top:8px"><textarea id="fuText" rows="7">${esc(d.text)}</textarea><div class="hint" id="fuB"></div></div>
@@ -9764,7 +9781,7 @@ async function cxFuMount(o, opts) {
       <button class="btn ghost" type="button" id="fuDone" hidden>보냈어요</button>
     </div>
     <div class="fu-tools"><button class="linkish" type="button" id="fuReply">고객이 답했어요 (순서 멈춤)</button><button class="linkish" type="button" id="fuSkip">이번 건 건너뛰기</button><button class="linkish" type="button" id="fuOpt">${d.optOut ? '수신 거부 해제' : '수신 거부 등록'}</button></div>
-    <div class="hint">${d.next ? `보내면 다음 연락은 <b>${esc(d.next.label)}</b>, ${d.next.days}일 뒤로 잡힙니다.` : '1년 동안 연락드렸습니다. 이번이 마지막 안부입니다.'}</div>
+    <div class="hint">${d.care ? `마지막 미팅과 보류 이유를 넣은 초안입니다. 보내면 다음 안부는 ${d.next.days}일 뒤로 잡힙니다. 행사 문자를 받아도 다시 ${d.next.days}일 뒤로 미뤄집니다.` : d.next ? `보내면 다음 연락은 <b>${esc(d.next.label)}</b>, ${d.next.days}일 뒤로 잡힙니다.` : '1년 동안 연락드렸습니다. 이번이 마지막 안부입니다.'}</div>
   </div>`;
   const ta = $('fuText'), orig = d.text;
   const count = () => { const b = fuBytes(ta.value); $('fuB').textContent = `${b}바이트 · ${b > 90 ? '장문(LMS)' : '단문(SMS)'}`; };
@@ -9784,7 +9801,7 @@ async function cxFuMount(o, opts) {
     $('fuDone').hidden = false;
   };
   $('fuDone').onclick = () => done('manual');
-  $('fuSkip').onclick = () => { if (confirm('이번 안부는 건너뛰고 다음 순서로 넘길까요?')) done('manual', { skip: true }); };
+  $('fuSkip').onclick = () => { if (confirm(d.care ? '이번 안부는 건너뛰고 다음 주기로 미룰까요?' : '이번 안부는 건너뛰고 다음 순서로 넘길까요?')) done('manual', { skip: true }); };
   $('fuReply').onclick = e => submitting(e.target, async () => { const r = await api({ action: 'cx_fu_state', id: o.id, state: 'reply' }); toast('후속 연락 순서를 멈췄습니다. 상담 결과를 기록해 주세요.'); reopen(r.item); });
   $('fuOpt').onclick = e => submitting(e.target, async () => { const r = await api({ action: 'cx_fu_state', id: o.id, state: 'optout' }); reopen(r.item); });
 }
@@ -10470,6 +10487,7 @@ function cxOpenInner(id) {
 
   const body = openSheet(esc(o.name), `${esc(o.id)} · ${esc(o.source)} · 접수 ${esc(String(o.createdAt).slice(0, 10))} (D+${cxDays(o)})`, `
     ${warn ? `<div class="cx-warn">${esc(warn)}</div>` : ''}
+    ${cxLastMeetHtml(o)}
     <div id="fuCard"></div>
     <div class="card" id="sumCard">
       <div class="cx-card-head"><h4>고객 정보</h4>
@@ -10504,6 +10522,13 @@ function cxOpenInner(id) {
         <span class="lb" id="rejLabel">${o.stage === '이탈' ? '이탈 사유 (선택)' : '반려 사유 (선택, 여러 개 가능)'}</span>
         <div class="seg" id="rejSeg">${(o.stage === '이탈' ? (M.dropReasons || []) : M.rejectReasons).map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${reasons.includes(r)}">${esc(r)}</button>`).join('')}</div>
       </div>
+      <div id="careBox" class="f" style="margin-top:10px" ${o.stage === '장기 관심' ? '' : 'hidden'}>
+        <span class="lb">준비 기간 · 보류 이유 (여러 개 가능)</span>
+        <div class="seg" id="holdSeg">${(M.holdReasons || []).map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${String(o.holdReasons || '').split(', ').includes(r)}">${esc(r)}</button>`).join('')}</div>
+        <span class="lb" style="margin-top:10px">안부 주기</span>
+        ${segHtml('care', (M.careDays || [30, 45, 60, 90]).map(n => [String(n), n + '일']), String(Number(o.careDays) || 45))}
+        <div class="hint">이 기간에는 잦은 후속 연락을 멈추고, 정한 주기마다 안부 문자 초안만 준비합니다. 행사 문자를 받으면 다음 안부가 다시 미뤄집니다.</div>
+      </div>
       <div class="cx-plan" id="planBox" ${cxClosed(o) ? 'hidden' : ''}>
         <div class="f"><label>다음 할 일</label><select id="xNext"><option value="">선택</option>${actOpts}</select></div>
         <div class="f"><label>기한 <span class="cx-next ${due.cls}">${esc(due.text)}</span></label><input type="date" id="xDue" value="${esc(o.dueDate)}"></div>
@@ -10520,6 +10545,9 @@ function cxOpenInner(id) {
         <div class="f"><label for="xLogTime">시간</label><input type="time" id="xLogTime" value="${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}"></div>
       </div>
       <div class="f"><textarea id="xLog" rows="3" placeholder="통화·상담 내용, 희망 사항, 다음에 연락하기로 한 시점 등"></textarea></div>
+      <div id="meetMore" hidden>
+        <div class="f"><label for="xLogSit">고객 상황 · 다음에 확인할 것</label><textarea id="xLogSit" rows="2" placeholder="땅·설계·자금·기존 집 준비 상태, 다음 연락 때 물어볼 것"></textarea></div>
+      </div>
       <div class="f"><label for="xLogFiles">관련 파일 (선택, 10개까지)</label><input type="file" id="xLogFiles" multiple accept="image/*,.pdf,.dwg,.dxf,.hwp,.hwpx,.docx,.xlsx,.xls,.pptx,.zip"></div>
       <div class="hint" id="xLogHint"></div>
       <div class="actions"><button class="btn" type="button" id="xLogSave">기록 저장</button></div>
@@ -10554,6 +10582,7 @@ function cxOpenInner(id) {
         <div class="hint">건축주·연락처·주소·유형·대지면적이 채워진 "설계중" 현장이 만들어집니다.</div>
         <div class="actions"><button class="btn" type="button" id="rSave">현장 등록</button></div></div>` : ''}
 
+    <div id="fuCareCard"></div>
     ${isAdmin ? `<div class="actions" style="margin-top:4px"><button class="btn danger" type="button" id="xDel">고객 삭제</button></div>` : ''}`);
 
   cxFuMount(o);
@@ -10589,16 +10618,20 @@ function cxOpenInner(id) {
         $('rejSeg').innerHTML = list.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${reasons.includes(r)}">${esc(r)}</button>`).join('');
         $('rejSeg').querySelectorAll('button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
       }
+      $('careBox').hidden = v !== '장기 관심';
       if (v !== o.stage && !M.closed.includes(v)) {
-        const days = M.dueDays[v];
+        const days = v === '장기 관심' ? Number(segVal(body, 'care')) || 45 : M.dueDays[v];
         if (days != null) { const d = new Date(); d.setDate(d.getDate() + days); $('xDue').value = ymd(d); }
         const nx = M.nextDefault[v]; if (nx) $('xNext').value = nx;
       }
     }
+    if (name === 'care' && segVal(body, 'stage') === '장기 관심') { const d = new Date(); d.setDate(d.getDate() + Number(v)); $('xDue').value = ymd(d); }
+    if (name === 'kind') { const k = segVal(body, 'kind'); $('meetMore').hidden = !['미팅', '방문상담'].includes(k); $('xLog').placeholder = $('meetMore').hidden ? '통화·상담 내용, 희망 사항, 다음에 연락하기로 한 시점 등' : '이야기한 내용 (원하는 집, 규모, 예산, 궁금해한 것)'; }
     if (name === 'rDesign') $('rArchBox').hidden = v !== '건축사사무소';
     if (name === 'mPlace') $('mDetailBox').hidden = ['본사 사무실'].includes(v);
   });
   body.querySelectorAll('#rejSeg button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
+  body.querySelectorAll('#holdSeg button').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'));
 
   if ($('meetCal')) { $('meetCal').dataset.id = o.id; cxCalCheck(o); }
   const saveMeeting = async payload => {
@@ -10711,6 +10744,11 @@ function cxOpenInner(id) {
     if (['반려', '이탈'].includes(stage)) {
       f.rejectReasons = [...body.querySelectorAll('#rejSeg [aria-pressed="true"]')].map(b => b.dataset.r);
     }
+    if (stage === '장기 관심') {
+      f.holdReasons = [...body.querySelectorAll('#holdSeg [aria-pressed="true"]')].map(b => b.dataset.r);
+      f.careDays = segVal(body, 'care') || '45';
+      if (!f.holdReasons.length) throw new Error('준비 기간 보류 이유를 하나 이상 골라 주세요.');
+    }
     if (!M.closed.includes(stage)) {
       f.nextAction = $('xNext').value; f.dueDate = $('xDue').value;
       if (!f.dueDate) throw new Error('다음 연락 기한을 정해주세요. 먼 훗날이라도 날짜를 넣어야 잊지 않습니다.');
@@ -10723,10 +10761,13 @@ function cxOpenInner(id) {
     if (!date) throw new Error('날짜를 선택하세요.');
     const fin = $('xLogFiles');
     if (fin.files.length > 10) throw new Error('기록 하나에 파일은 10개까지 올릴 수 있습니다.');
-    if (!$('xLog').value.trim() && !fin.files.length) throw new Error('내용을 입력하세요.');
+    const isMeet = ['미팅', '방문상담'].includes(segVal(body, 'kind'));
+    const sit = isMeet ? $('xLogSit').value.trim() : '';
+    const text = [$('xLog').value.trim(), sit ? '고객 상황·다음 확인: ' + sit : ''].filter(Boolean).join('\n');
+    if (!text && !fin.files.length) throw new Error('내용을 입력하세요.');
     if (fin.files.length) e.target.textContent = `파일 ${fin.files.length}개 올리는 중...`;
     const files = fin.files.length ? await readFiles(fin) : [];
-    const d = await api({ action: 'cx_log', id: o.id, kind: segVal(body, 'kind'), text: $('xLog').value, at: date + ' ' + ($('xLogTime').value || '09:00'), files });
+    const d = await api({ action: 'cx_log', id: o.id, kind: segVal(body, 'kind'), text, at: date + ' ' + ($('xLogTime').value || '09:00'), files });
     cxReplace(d.item); cxRenderList(); cxOpen(o.id);
     toast(d.autoStage ? `기록 저장 · 단계가 "${d.autoStage}"(으)로 바뀌었습니다` : '기록 저장');
   });
