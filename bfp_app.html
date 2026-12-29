@@ -1369,7 +1369,7 @@
 <body>
 
 
-<script>const APP_VER = '4.3', APP_DATE = '2026.12.29';
+<script>const APP_VER = '4.4', APP_DATE = '2026.12.29';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1402,8 +1402,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUx
 <script>const GOOGLE_CLIENT_ID = '573053436430-btlompn2ojv7h4qviandnb4b9p41410j.apps.googleusercontent.com';
 const TOKEN_KEY = 'bfp_app_token';
 const SITE_KEY = 'bfp_app_site';
-const TAB_LABEL = { home: '홈', hcm: '내 집 미리 지어보기', all: '전체현황', cx: '고객상담', design: '설계', est: '견적', rev: '견적 검토', info: '현장정보', site: '시공관리', card: '법인카드', board: '현장재정', fin: '재정현황', detail: '회사디테일', inv: '창고·장비', labor: '인원출역' };
-const TAB_ORDER = ['home', 'all', 'cx', 'hcm', 'design', 'est', 'rev', 'info', 'site', 'labor', 'payreq', 'card', 'board', 'fin', 'detail', 'inv', 'sikgu', 'master'];
+const TAB_LABEL = { home: '홈', spec: '스펙북', hcm: '내 집 미리 지어보기', all: '전체현황', cx: '고객상담', design: '설계', est: '견적', rev: '견적 검토', info: '현장정보', site: '시공관리', card: '법인카드', board: '현장재정', fin: '재정현황', detail: '회사디테일', inv: '창고·장비', labor: '인원출역' };
+const TAB_ORDER = ['home', 'all', 'spec', 'cx', 'hcm', 'design', 'est', 'rev', 'info', 'site', 'labor', 'payreq', 'card', 'board', 'fin', 'detail', 'inv', 'sikgu', 'master'];
 const TAB_GROUPS = { cx: '상담·설계', info: '시공', payreq: '재정', detail: '회사' };
 const EXT_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 
@@ -1630,7 +1630,7 @@ function selectTab(t) {
   S.tab = t;
   $('tabs').querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   if ($('dxTree')) $('dxTree').hidden = t !== 'design';
-  $('sitePickWrap').hidden = ['home', 'cx', 'all', 'detail', 'card', 'est', 'rev', 'inv', 'labor', 'fin', 'hcm'].includes(t);
+  $('sitePickWrap').hidden = ['home', 'cx', 'all', 'detail', 'card', 'est', 'rev', 'inv', 'labor', 'fin', 'hcm', 'spec'].includes(t);
   renderTab();
 }
 
@@ -1653,6 +1653,7 @@ function renderTab() {
   if (S.tab === 'cx') return renderCxTab();
   if (S.tab === 'fin') return renderFinTab();
   if (S.tab === 'hcm') return renderHcmTab();
+  if (S.tab === 'spec') return renderSpecTab();
 }
 const FI = { d: null, html: '' };
 async function renderFinTab() {
@@ -3403,7 +3404,7 @@ async function sbPhotoUrl(id, fid, thumb) {
   return SB_URL[k] = URL.createObjectURL(new Blob([arr], { type: d.type }));
 }
 
-function sbHost() { return S.tab === 'design' && DX.sub === '회사 스펙북' ? $('dxBody') : null; }
+function sbHost() { return S.tab === 'spec' ? $('main') : null; }
 async function renderSpecTab() {
   let m = sbHost(); if (!m) return;
   if (!SB.loaded) {
@@ -3424,8 +3425,9 @@ async function renderSpecTab() {
   const noPrice = SB.items.filter(o => o.price === '' && o.state !== '단종' && o.hcOnly !== 'Y').length;
   const noBase = groups.reduce((t, g) => t + (SB.groups[g] || []).filter(p => SB.items.some(o => o.group === g && o.part === p) && !SB.items.some(o => o.group === g && o.part === p && o.base === 'Y')).length, 0);
   m.innerHTML = `
-    <div class="cr-bar"><h2>회사 스펙북 <span class="cr-sub" style="font-weight:500">품목 ${SB.items.length} · 단종 ${SB.items.filter(o => o.state === '단종').length}</span></h2>
+    <div class="cr-bar"><h2>스펙북 <span class="cr-sub" style="font-weight:500">품목 ${SB.items.length} · 단종 ${SB.items.filter(o => o.state === '단종').length}</span></h2>
       ${SB.canEdit ? `<button class="btn ghost" type="button" id="sbHc" aria-pressed="${SB.group === '고객'}">고객 페이지 자재 <b>${hcN}</b></button>` : ''}${SB.canEdit ? '<label class="btn ghost" for="sbImp" style="cursor:pointer">가져오기</label><input type="file" id="sbImp" accept=".json" hidden><button class="btn" type="button" id="sbNew">+ 품목 추가</button>' : ''}</div>
+    <p class="hint" style="margin:0 0 12px">회사 공통 자재 목록입니다. 설계팀이 자재를 올리고, 각 현장 소재 선택과 견적 단가, 내 집 미리 지어보기 고객 페이지가 모두 여기서 가져옵니다.</p>
     ${SB.canEdit && SB.group === '고객' ? `<div class="notice" style="margin-bottom:12px">'내 집 미리 지어보기' 고객 페이지에 보이는 자재입니다. 품목을 눌러 사진 교체·이름·추가 금액을 고치고, 안 쓰는 자재는 단종이나 삭제하세요. 바뀐 내용은 10분 안에 고객 페이지에 반영됩니다.${!hcN && S.me.role === 'admin' ? ' <button class="btn" type="button" id="sbHcSeed" style="margin-left:6px">현재 고객 페이지 자재 21개 불러오기</button>' : ''}</div>` : ''}
     ${SB.canEdit && (noPrice || noBase) && SB.group !== '고객' ? `<div class="notice" style="margin-bottom:12px">${noPrice ? `소비자가가 없는 품목 ${noPrice}개 — 건축주 화면에는 '금액 상담'으로 보입니다. ` : ''}${noBase ? `기본 사양이 지정되지 않은 항목 ${noBase}개 — 추가 금액 계산에 기본 사양이 필요합니다.` : ''}</div>` : ''}
     <div class="f"><input type="text" id="sbQ" placeholder="검색 (예: 노바마루, 수전, 화이트)" value="${esc(SB.q)}"></div>
@@ -6911,7 +6913,7 @@ async function dxLoad(code, fresh) {
 const DX_TREE = [
   ['검토', [['사업성·규모', '사업성·규모'], ['법규 물어보기', '법규 물어보기', 'soon'], ['인허가 법규체크', '인허가 법규체크', 'soon']]],
   ['설계', [['보드', '설계 진행 보드'], ['도면·견적자료', '도면·자료'], ['BIM 검토', 'BIM 검토'], ['외피·성능', '외피·성능']]],
-  ['정리', [['적산·견적', '적산·견적', 'go'], ['일정', '설계 일정'], ['회사 스펙북', '회사 스펙북', 'nonum']]]
+  ['정리', [['적산·견적', '적산·견적', 'go'], ['일정', '설계 일정'], ['회사 스펙북', '스펙북', 'nonum']]]
 ];
 const DX_SOON = {
   '법규 물어보기': '지자체 조례·법령 원문을 찾아 근거와 함께 답하는 질문 창입니다. 근거를 못 찾으면 답하지 않습니다.',
@@ -6932,6 +6934,7 @@ function dxDot(k, d) {
   return '';
 }
 function dxGoSub(k) {
+  if (k === '회사 스펙북') { selectTab('spec'); return; }
   if (k === '적산·견적') { const t = S.tabs.includes('rev') ? 'rev' : 'est'; if (S.tabs.includes(t)) selectTab(t); else toast('견적 메뉴 권한이 없습니다'); return; }
   DX.sub = k; if (DX.draw) DX.draw();
 }
@@ -6942,7 +6945,7 @@ function dxTreeDraw() {
   el.hidden = false;
   el.innerHTML = dxTreeList(d).map(([g, items]) => `<div class="dt-h">${esc(g)}</div>` + items.map(x => {
     const dot = x.kind ? '' : dxDot(x.k, d);
-    return `<button type="button" data-dxt="${esc(x.k)}" aria-current="${x.k === DX.sub}"><span class="n">${x.no || '·'}</span>${esc(x.label)}${x.kind === 'soon' ? '<span class="soon">2단계</span>' : x.kind === 'go' ? '<span class="go">↗</span>' : dot ? `<span class="dot ${dot === 'w' ? 'w' : ''}"></span>` : ''}</button>`;
+    return `<button type="button" data-dxt="${esc(x.k)}" aria-current="${x.k === DX.sub}"><span class="n">${x.no || '·'}</span>${esc(x.label)}${x.kind === 'soon' ? '<span class="soon">2단계</span>' : x.kind === 'go' || x.k === '회사 스펙북' ? '<span class="go">↗</span>' : dot ? `<span class="dot ${dot === 'w' ? 'w' : ''}"></span>` : ''}</button>`;
   }).join('')).join('');
   el.querySelectorAll('[data-dxt]').forEach(b => b.onclick = () => dxGoSub(b.dataset.dxt));
 }
@@ -7026,7 +7029,7 @@ function renderDesignTab() {
         ${d.canEdit ? segHtml('dxGrade', (d.grades || Object.keys(DX_GR)).map(g => [g, '목표 ' + (DX_GR[g] ? DX_GR[g].name : g)]), d.grade || 'PHIKO') : `<span class="pill">목표 ${esc((DX_GR[d.grade] || DX_GR.PHIKO).name)}</span>`}
         ${d.mode === '외부' ? (d.canEdit ? `<div class="f" style="margin:0"><input type="text" id="dxOffice" placeholder="설계사무소 이름" value="${esc(d.office)}"></div>` : `<span class="cr-sub">${esc(d.office)}</span>`) : ''}
       </div>
-      <div class="subnav dx-chips" role="tablist">${flat.map(x => `<button class="chip" aria-pressed="${x.k === DX.sub}" data-dxsub="${esc(x.k)}">${esc(x.label)}${x.kind === 'go' ? ' ↗' : ''}</button>`).join('')}</div>`;
+      <div class="subnav dx-chips" role="tablist">${flat.map(x => `<button class="chip" aria-pressed="${x.k === DX.sub}" data-dxsub="${esc(x.k)}">${esc(x.label)}${x.kind === 'go' || x.k === '회사 스펙북' ? ' ↗' : ''}</button>`).join('')}</div>`;
     $('dxHead').querySelectorAll('[data-dxsub]').forEach(b => b.onclick = () => dxGoSub(b.dataset.dxsub));
     bindSegs($('dxHead'), async (n, v) => {
       if (n === 'dxGrade') {
@@ -7049,7 +7052,6 @@ function renderDesignTab() {
     else if (DX.sub === '도면·견적자료') dxDocsView(body, s);
     else if (DX.sub === 'BIM 검토') dxBimView(body, s);
     else if (DX.sub === '외피·성능') dxPerfView(body, s);
-    else if (DX.sub === '회사 스펙북') renderSpecTab();
     else dxSchedule(body, s);
     const seq = flat.filter(x => x.no && !x.kind), i = seq.findIndex(x => x.k === DX.sub), nx = i >= 0 ? seq[i + 1] : null;
     $('dxFoot').innerHTML = nx ? `<div class="dx-foot"><button class="btn ghost" type="button" id="dxNext">다음: ${nx.no}. ${esc(nx.label)} →</button></div>` : '';
