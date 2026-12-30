@@ -868,6 +868,10 @@
   #lsClear:hover { color: var(--accent); }
   .ls-result { font-size: 12px; color: var(--text-muted); margin-top: 8px; min-height: 15px; }
   .ls-result b { color: var(--accent); }
+  .ls-arc { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--text-muted); }
+  .ls-arc button { font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border: 1px solid #d6d0c4; background: #fff; color: #333; border-radius: 3px; cursor: pointer; }
+  .ls-arc button:disabled { opacity: .5; cursor: default; }
+  .tag-arc { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 3px; background: #ece8df; color: #6b6255; font-size: 11px; font-weight: 700; }
   @media (max-width: 600px) {
     .ls-row { flex-wrap: wrap; }
     .ls-year { flex: 1 1 36%; }
@@ -881,7 +885,7 @@
   .sb-label { font-size: 11px; color: var(--text-muted); }
   .sb-value { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 700; color: var(--label); }
   .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 2px; }
-  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 860px; table-layout: fixed; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 980px; table-layout: fixed; }
   /* 열 너비 — 화면(최대 1160px) 안에 세금계산서·상태까지 들어오도록 */
   .data-table col.c-date { width: 92px; }
   .data-table col.c-req { width: 64px; }
@@ -892,6 +896,32 @@
   .data-table col.c-amt { width: 112px; }
   .data-table col.c-tax { width: 80px; }
   .data-table col.c-st { width: 66px; }
+  .data-table col.c-act { width: 118px; }
+  .own-hint { margin: 0 0 14px; padding: 10px 14px; background: #fff7ef; border-left: 3px solid var(--accent); font-size: 13px; color: #5a4a3a; }
+  .row-act { display: flex; gap: 6px; justify-content: flex-end; }
+  .row-btn { font: inherit; font-size: 12px; font-weight: 700; padding: 5px 10px; border: 1px solid #d6d0c4; background: #fff; color: #333; border-radius: 3px; cursor: pointer; white-space: nowrap; }
+  .row-btn.edit { border-color: var(--accent); color: var(--accent); }
+  .row-btn.cancel { color: #9a3b2b; }
+  .row-btn:hover { background: #faf6ef; }
+  .row-lock { font-size: 11.5px; color: #888; white-space: nowrap; }
+  .tag-mine { display: inline-block; margin-left: 4px; font-size: 10.5px; font-weight: 700; color: var(--accent); }
+  .tag-mod { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 700; color: #9a3b2b; background: #fbecea; padding: 1px 5px; border-radius: 2px; }
+  .m-list { display: none; }
+  .m-card { background: #fff; border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+  .m-card.is-cancel { opacity: .55; }
+  .m-card.is-cancel .m-amt, .m-card.is-cancel .m-vendor { text-decoration: line-through; }
+  .m-top { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+  .m-top .pill { margin-left: auto; }
+  .m-mid { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+  .m-vendor { font-weight: 700; font-size: 15px; flex: 1; min-width: 0; }
+  .m-amt { font-family: 'IBM Plex Mono', monospace; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .m-item { font-size: 13px; color: #555; margin-top: 3px; }
+  .m-card .row-act { justify-content: stretch; margin-top: 10px; }
+  .m-card .row-btn { flex: 1; padding: 9px 0; font-size: 13.5px; }
+  .m-card .row-lock { display: block; margin-top: 8px; }
+  @media (max-width: 600px) { .table-wrap { display: none; } .m-list { display: block; } }
+  tr.is-cancel td { color: #aaa; text-decoration: line-through; }
+  tr.is-cancel td:last-child, tr.is-cancel td:nth-last-child(2) { text-decoration: none; }
   .data-table th, .data-table td { padding-left: 8px !important; padding-right: 8px !important; }
   .data-table td.nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .data-table td.wrapcell { word-break: keep-all; overflow-wrap: anywhere; }
@@ -1233,6 +1263,7 @@
         </div>
       </div>
       <div class="ls-result" id="lsResult"></div>
+      <div class="ls-arc" id="lsArc"></div>
     </div>
     <div id="lookupContent">
       <div class="lookup-loading"><div class="lookup-spinner"></div>데이터를 불러오는 중...</div>
@@ -1907,8 +1938,42 @@
       document.getElementById('lookupHero').style.display = '';
       initLookupSearch();
       applyLookupFilter();
+      renderArcButtons();
     } catch(e) {
       content.innerHTML = '<div class="no-access"><strong>네트워크 오류</strong>다시 시도해 주세요.</div>';
+    }
+  }
+
+  const ARC_LOADED = {};
+  function renderArcButtons() {
+    const box = document.getElementById('lsArc');
+    const years = (currentUser && currentUser.archives) || [];
+    box.innerHTML = years.map(y => ARC_LOADED[y] ? `<span>${y}년 보관 내역 모두 보는 중 (+${ARC_LOADED[y]}건)</span>`
+      : `<button type="button" data-arc="${escapeHtml(y)}">${escapeHtml(y)}년 보관 내역 모두 보기</button>`).join('') + (years.some(y => !ARC_LOADED[y]) ? '<span>진행 중인 현장의 지난해 내역은 이미 함께 보입니다</span>' : '');
+    box.querySelectorAll('[data-arc]').forEach(b => b.onclick = () => loadArchive(b.dataset.arc, b));
+  }
+  async function loadArchive(y, btn) {
+    btn.disabled = true; btn.textContent = `${y}년 보관 내역 불러오는 중...`;
+    try {
+      const data = await api({ action: 'getData', archive: y });
+      if (data.authError) { showLogin(data.message); return; }
+      if (data.status !== 'ok') throw new Error(data.message);
+      const have = new Set(LOOK.rows.map(r => r.docId).filter(Boolean));
+      const add = data.rows.filter(r => !r.docId || !have.has(r.docId));
+      LOOK.rows = LOOK.rows.concat(add).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      (data.sites || []).forEach(s => { if (LOOK.sites.indexOf(s) < 0) LOOK.sites.push(s); });
+      Object.assign(LOOK.codes, data.siteCodes || {});
+      ARC_LOADED[y] = add.length;
+      const ySel = document.getElementById('lsYear'), cur = ySel.value;
+      const years = [...new Set(LOOK.sites.map(siteYear_).filter(String))].sort().reverse();
+      ySel.innerHTML = '<option value="">전체 연도</option>' + years.map(v => `<option>${v}</option>`).join('');
+      ySel.value = years.indexOf(cur) >= 0 ? cur : '';
+      updateSiteOptions_();
+      applyLookupFilter();
+      renderArcButtons();
+    } catch (e) {
+      alert('보관 내역을 불러오지 못했습니다: ' + e.message);
+      btn.disabled = false; btn.textContent = `${y}년 보관 내역 모두 보기`;
     }
   }
 
@@ -2019,7 +2084,7 @@
     sites.forEach(s => grouped[s] = []);
     rows.forEach(r => { if (grouped[r.site] !== undefined) grouped[r.site].push(r); });
 
-    let html = '';
+    let html = rows.some(r => currentUser && r.requester === currentUser.name) ? '<div class="own-hint">내가 올린 요청은 <b>입금 처리 전(요청·보류)</b>까지 직접 <b>수정·취소</b>할 수 있습니다. 회계팀에 따로 연락하지 않아도 자동으로 알림이 갑니다.</div>' : '';
     sites.forEach(site => {
       const sRows = grouped[site] || [];
       const total = sRows.reduce((s,r) => s + (Number(r.amount)||0), 0);
@@ -2041,10 +2106,10 @@
       } else {
         html += `<div class="table-wrap"><table class="data-table">
           <colgroup><col class="c-date"><col class="c-req"><col class="c-cat"><col class="c-exp"><col class="c-vendor">
-            <col class="c-item"><col class="c-amt"><col class="c-tax"><col class="c-st"></colgroup>
+            <col class="c-item"><col class="c-amt"><col class="c-tax"><col class="c-st"><col class="c-act"></colgroup>
           <thead><tr>
             <th>신청일</th><th>요청자</th><th>공종</th><th>지출구분</th><th>거래처명</th>
-            <th>품목 및 수량</th><th style="text-align:right">청구 총액</th><th>세금계산서</th><th>상태</th>
+            <th>품목 및 수량</th><th style="text-align:right">청구 총액</th><th>세금계산서</th><th>상태</th><th style="text-align:right">관리</th>
           </tr></thead><tbody>
           ${(() => {
             const dupKey = r => `${r.category}|${r.vendor}|${r.amount}`;
@@ -2053,9 +2118,13 @@
               const isDup = sRows.some(other =>
                 other !== r && dupKey(other) === dupKey(r) && dayDiff(r.date, other.date) <= 14
               );
-              return `<tr class="pr-row ${isDup ? 'dup-warning' : ''}" data-sheet="${escapeHtml(r.sheet||'')}" data-row="${r.row||''}" data-doc="${escapeHtml(r.docId||'')}" tabindex="0">
-                <td class="td-mono">${r.date||''}${isDup ? '<span class="dup-badge">⚠️ 중복의심</span>' : ''}</td>
-                <td class="nowrap">${escapeHtml(r.requester||'')}</td>
+              const mine = !!(currentUser && currentUser.name && r.requester === currentUser.name);
+              const st = r.status || '요청', open = ['요청', '보류'].includes(st);
+              const act = r.arc ? '' : mine && open ? `<div class="row-act"><button type="button" class="row-btn edit" data-act="edit">수정</button><button type="button" class="row-btn cancel" data-act="cancel">취소</button></div>`
+                : mine && st === '처리중' ? '<span class="row-lock">🔒 처리중 · 회계 문의</span>' : '';
+              return `<tr class="pr-row ${isDup ? 'dup-warning' : ''} ${st === '취소' ? 'is-cancel' : ''}" data-sheet="${escapeHtml(r.sheet||'')}" data-row="${r.row||''}" data-doc="${escapeHtml(r.docId||'')}" tabindex="0">
+                <td class="td-mono">${r.date||''}${r.arc ? `<span class="tag-arc">${escapeHtml(r.arc)} 보관</span>` : ''}${isDup ? '<span class="dup-badge">⚠️ 중복의심</span>' : ''}</td>
+                <td class="nowrap">${escapeHtml(r.requester||'')}${mine ? '<span class="tag-mine">내 요청</span>' : ''}${r.ownerMod ? `<br><span class="tag-mod">소장 ${escapeHtml(r.ownerMod)}</span>` : ''}</td>
                 <td class="nowrap">${escapeHtml(r.category||'')}</td>
                 <td class="nowrap">${escapeHtml(r.expType||'')}</td>
                 <td class="wrapcell"><strong>${escapeHtml(r.vendor||'')}</strong></td>
@@ -2063,16 +2132,31 @@
                 <td class="td-amount">${Number(r.amount||0).toLocaleString('ko-KR')}원</td>
                 <td class="nowrap">${escapeHtml(r.taxYn||'')}</td>
                 <td class="nowrap"><span class="pill ${prPill(r.status)}">${escapeHtml(r.status||'요청')}</span></td>
+                <td>${act}</td>
               </tr>`;
             }).join('');
           })()}
-          </tbody></table></div>`;
+          </tbody></table></div>
+        <div class="m-list">${sRows.map(r => {
+          const mine = !!(currentUser && currentUser.name && r.requester === currentUser.name);
+          const st = r.status || '요청', open = ['요청', '보류'].includes(st);
+          const act = r.arc ? '' : mine && open ? `<div class="row-act"><button type="button" class="row-btn edit" data-act="edit">수정</button><button type="button" class="row-btn cancel" data-act="cancel">취소</button></div>`
+            : mine && st === '처리중' ? '<span class="row-lock">🔒 처리중 · 회계 문의</span>' : '';
+          return `<div class="m-card pr-row ${st === '취소' ? 'is-cancel' : ''}" data-sheet="${escapeHtml(r.sheet||'')}" data-row="${r.row||''}" data-doc="${escapeHtml(r.docId||'')}" tabindex="0">
+            <div class="m-top"><span>${r.date||''}${r.arc ? `<span class="tag-arc">${escapeHtml(r.arc)} 보관</span>` : ''}</span><span>${escapeHtml(r.requester||'')}${mine ? '<span class="tag-mine">내 요청</span>' : ''}</span>${r.ownerMod ? `<span class="tag-mod">소장 ${escapeHtml(r.ownerMod)}</span>` : ''}<span class="pill ${prPill(r.status)}">${escapeHtml(st)}</span></div>
+            <div class="m-mid"><span class="m-vendor">${escapeHtml(r.vendor||'')}</span><span class="m-amt">${Number(r.amount||0).toLocaleString('ko-KR')}원</span></div>
+            <div class="m-item">${escapeHtml(r.category||'')} · ${escapeHtml(r.item||'')}${r.hasFiles ? ' 📎' : ''}</div>${act}</div>`;
+        }).join('')}</div>`;
       }
       html += '</div>';
     });
     content.innerHTML = html;
     content.querySelectorAll('.pr-row').forEach(tr => {
-      tr.onclick = () => prOpen(tr.dataset.sheet, tr.dataset.row, tr.dataset.doc);
+      tr.onclick = e => {
+        const b = e && e.target.closest && e.target.closest('[data-act]');
+        if (b && b.dataset.act === 'cancel') { e.stopPropagation(); prCancelAsk(tr.dataset.sheet, tr.dataset.row, tr.dataset.doc); return; }
+        prOpen(tr.dataset.sheet, tr.dataset.row, tr.dataset.doc);
+      };
       tr.onkeydown = e => { if (e.key === 'Enter') tr.onclick(); };
     });
     // 필터가 걸려 있었다면 유지
@@ -2127,15 +2211,18 @@
 
   function prRender(d) {
     const it = d.item;
+    const arc = !!it.arc;
     const adm = !!d.canEdit; // 관리자: 상태·처리일·공무확인·메모까지 수정
     const isOwner = !!(currentUser && currentUser.name && it.requester && it.requester === currentUser.name);
-    const ownerEdit = !adm && isOwner && it.status !== '완료'; // 본인 요청 건 · 입금 완료 전
-    const can = adm || ownerEdit;
+    const ownerEdit = !arc && !adm && isOwner && ['요청', '보류'].includes(it.status || '요청');
+    const ownerLock = !arc && !adm && isOwner && it.status === '처리중';
+    const can = !arc && (adm || ownerEdit);
+    const save = can || (arc && adm);
     const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
-    const inp = (id, v, type) => can ? `<input class="pr-in" id="${id}" type="${type || 'text'}" value="${escapeHtml(v)}">` : `<div class="pr-val">${escapeHtml(v) || '—'}</div>`;
-    const sel = (id, opts, v) => can ? `<select class="pr-in" id="${id}">${opts.map(o => `<option ${o === v ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>` : `<div class="pr-val">${escapeHtml(v) || '—'}</div>`;
-    const inpA = (id, v, type) => adm ? inp(id, v, type) : `<div class="pr-val">${escapeHtml(v) || '—'}</div>`;
-    const selA = (id, opts, v) => adm ? sel(id, opts, v) : `<div class="pr-val">${escapeHtml(v) || '—'}</div>`;
+    const inp = (id, v, type, f) => (can || f) ? `<input class="pr-in" id="${id}" type="${type || 'text'}" value="${escapeHtml(v)}">` : `<div class="pr-val">${escapeHtml(v) || '—'}</div>`;
+    const sel = (id, opts, v, f) => (can || f) ? `<select class="pr-in" id="${id}">${opts.map(o => `<option ${o === v ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>` : `<div class="pr-val">${escapeHtml(v) || '—'}</div>`;
+    const inpA = (id, v, type) => adm ? inp(id, v, type, true) : `<div class="pr-val">${escapeHtml(v) || '—'}</div>`;
+    const selA = (id, opts, v) => adm ? sel(id, opts, v, true) : `<div class="pr-val">${escapeHtml(v) || '—'}</div>`;
     const cats = [...document.querySelectorAll('select[name="category"] option')].map(o => o.value).filter(Boolean);
     if (it.category && cats.indexOf(it.category) < 0) cats.unshift(it.category); // 과거 공종(기초 등) 값 보존
     const ownerSites = (() => { const s = (currentUser && currentUser.requestSites) ? currentUser.requestSites.slice() : []; if (it.site && s.indexOf(it.site) < 0) s.unshift(it.site); return s; })();
@@ -2165,7 +2252,7 @@
       </div>
 
       <div class="pr-card">
-        <h4>요청 내용 ${adm ? '<span class="pr-hint">· 수정 가능</span>' : ownerEdit ? '<span class="pr-hint">· 본인 요청 건 — 입금 완료 전까지 수정 가능</span>' : ''}</h4>
+        <h4>요청 내용 ${arc ? `<span class="pr-hint">· ${escapeHtml(it.arc)}년 보관 내역 — 요청 내용은 고칠 수 없습니다${adm ? ' (처리 상태·처리일·메모만 변경 가능)' : ''}</span>` : adm ? '<span class="pr-hint">· 수정 가능</span>' : ownerEdit ? '<span class="pr-hint">· 내 요청 — 입금 처리 전까지 수정·취소 가능. 저장하면 회계팀에 알림이 갑니다.</span>' : ownerLock ? '<span class="pr-hint">· 🔒 회계팀이 처리 중입니다. 고칠 내용은 회계팀에 연락해 주세요.</span>' : ''}</h4>
         <div class="pr-grid">
           <label>현장</label>${can ? sel('fSite', adm ? d.sites : ownerSites, it.site) : `<div class="pr-val">${escapeHtml(it.site)}</div>`}
           <label>공종</label>${sel('fCat', cats.includes(it.category) ? cats : [it.category, ...cats], it.category)}
@@ -2191,7 +2278,8 @@
 
       <div class="pr-actions">
         <button type="button" class="pr-btn ghost" id="prPrint">🖨 인쇄</button>
-        ${can ? '<button type="button" class="pr-btn" id="prSave">저장</button>' : ''}
+        ${ownerEdit ? '<button type="button" class="pr-btn ghost" id="prCancelBtn" style="color:#9a3b2b">요청 취소</button>' : ''}
+        ${save ? '<button type="button" class="pr-btn" id="prSave">저장</button>' : ''}
       </div>
       <div class="pr-hint" style="margin-top:8px">문서번호 ${escapeHtml(it.docId || '—')} · ${escapeHtml(it.sheet)} ${escapeHtml(it.no)}번</div>`,
       it.vendor || '입금요청 상세', `${it.site} · ${it.date}`);
@@ -2214,9 +2302,8 @@
         catch (e) { alert(e.message); }
       };
     });
+    const addStore = { quote: [], tax: [] };
     if (can) {
-      // 파일 추가 첨부 (저장 시 함께 업로드)
-      const addStore = { quote: [], tax: [] };
       const addList = document.getElementById('prAddList');
       const renderAdd = () => {
         addList.innerHTML = [
@@ -2239,6 +2326,8 @@
 
       const a = document.getElementById('fAmount');
       a.oninput = () => { document.getElementById('fAmountRead').textContent = won(String(a.value).replace(/[^\d.-]/g, '')); };
+    }
+    if (save) {
       const stEl = document.getElementById('fStatus');
       if (stEl) stEl.onchange = e => {
         if (e.target.value === '완료' && !document.getElementById('fDone').value) document.getElementById('fDone').value = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
@@ -2269,7 +2358,7 @@
           // 목록 갱신
           const n = r.item, row = LOOK.rows.find(x => x.sheet === n.sheet && String(x.row) === String(n.row));
           if (row) Object.assign(row, { site: n.site, category: n.category, expType: n.expType, vendor: n.vendor, item: n.item,
-            amount: n.amount, taxYn: n.taxYn, status: n.status, doneDate: n.doneDate ? n.doneDate.slice(5).replace('-', '/') : '' });
+            amount: n.amount, taxYn: n.taxYn, status: n.status, ownerMod: n.ownerMod || '', doneDate: n.doneDate ? n.doneDate.slice(5).replace('-', '/') : '' });
           PR_CACHE[n.sheet + ':' + n.row] = r;
           applyLookupFilter(); // 검색 조건 유지한 채 목록 갱신
           prRender(r);
@@ -2278,6 +2367,44 @@
       };
     }
     document.getElementById('prPrint').onclick = () => prPrint(it);
+    const cb = document.getElementById('prCancelBtn');
+    if (cb) cb.onclick = () => prCancelAsk(it.sheet, it.row, it.docId);
+  }
+
+  function prCancelAsk(sheet, row, docId) {
+    const r0 = LOOK.rows.find(x => x.sheet === sheet && String(x.row) === String(row)) || {};
+    const reasons = ['중복으로 올림', '금액 틀림', '다시 올림', '기타'];
+    prSheet(`
+      <div class="pr-card">
+        <h4>이 요청을 취소할까요?</h4>
+        <div class="pr-hint" style="margin-bottom:10px">${escapeHtml(r0.vendor || '')} · ${Number(r0.amount || 0).toLocaleString('ko-KR')}원 · ${escapeHtml(r0.date || '')}</div>
+        <div class="cx-reasons">${reasons.map((t, i) => `<label class="pr-check" style="display:flex;padding:8px 0"><input type="radio" name="cxReason" value="${t}" ${i === 0 ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+        <textarea class="pr-in" id="cxNote" rows="2" placeholder="기타 사유 또는 회계팀에 남길 말 (선택)" style="margin-top:6px;width:100%"></textarea>
+        <div class="pr-hint" style="margin-top:8px">취소하면 상태가 '취소'로 바뀌고 회계팀장님·대표님께 메일이 갑니다. 현장 집계에서도 빠집니다.</div>
+      </div>
+      <div class="pr-actions">
+        <button type="button" class="pr-btn ghost" id="cxBack">돌아가기</button>
+        <button type="button" class="pr-btn" id="cxGo" style="background:#9a3b2b;border-color:#9a3b2b">요청 취소</button>
+      </div>`, '요청 취소', `${r0.site || ''} · ${r0.date || ''}`);
+    document.getElementById('cxBack').onclick = prClose;
+    document.getElementById('cxGo').onclick = async e => {
+      const btn = e.target;
+      const reason = (document.querySelector('input[name="cxReason"]:checked') || {}).value;
+      const note = document.getElementById('cxNote').value.trim();
+      if (reason === '기타' && !note) { alert('기타 사유를 적어 주세요.'); return; }
+      btn.disabled = true; btn.textContent = '취소하는 중...';
+      try {
+        const d = await api({ action: 'cancel', sheet, row, docId, reason, note });
+        if (d.authError) { prClose(); showLogin(d.message); return; }
+        if (d.status !== 'ok') throw new Error(d.message);
+        const row0 = LOOK.rows.find(x => x.sheet === sheet && String(x.row) === String(row));
+        if (row0) Object.assign(row0, { status: '취소', ownerMod: '취소' });
+        PR_CACHE[sheet + ':' + row] = d;
+        applyLookupFilter();
+        prClose();
+        prToast('요청을 취소했습니다. 회계팀에 알림이 갔습니다.');
+      } catch (err) { alert('취소 실패: ' + err.message); btn.disabled = false; btn.textContent = '요청 취소'; }
+    };
   }
 
   async function prThumbUrl(it, fid) {
