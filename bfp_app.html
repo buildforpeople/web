@@ -1369,7 +1369,7 @@
 <body>
 
 
-<script>const APP_VER = '4.5', APP_DATE = '2026.12.30';
+<script>const APP_VER = '4.6', APP_DATE = '2026.12.31';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1700,17 +1700,51 @@ async function renderBoardTab() {
     catch (e) { $('main').innerHTML = `<div class="panel empty"><h3>불러오지 못했습니다</h3>${esc(e.message)}</div>`; return; }
     if (S.tab !== 'board') return;
   }
-  if (!FB.board.sites.length) { $('main').innerHTML = '<div class="panel empty"><h3>볼 수 있는 현장이 없습니다</h3>담당 현장이 마스터에 등록되어 있는지 확인해 주세요.</div>'; return; }
+  const xb = () => { const x = FB.board.xl; if (!x) return; $('main').insertAdjacentHTML('afterbegin', `<div class="subnav" style="margin:0 0 8px;align-items:center;flex-wrap:wrap"><span class="hint" style="margin-right:6px">NAS 실행내역서 · ${x.at ? '마지막 읽기 ' + esc(x.at.slice(5, 16)) : '아직 읽지 않음'}${x.need ? ` · <b style="color:var(--amber)">연결 확인 ${x.need}</b>` : ''}</span><button class="btn ghost sm" type="button" id="xlOpen">실행내역서 연결</button></div>`); $('xlOpen').onclick = xlOpen; window.dispatchEvent(new Event('resize')); };
+  if (!FB.board.sites.length) { $('main').innerHTML = '<div class="panel empty"><h3>볼 수 있는 현장이 없습니다</h3>담당 현장이 마스터에 등록되어 있는지 확인해 주세요.</div>'; xb(); return; }
   const bs = FB.board.sites, nm = x => String(x || '').replace(/\(.*?\)|단독주택|신축공사|\s/g, '');
   const same = (b, p) => (b.code && b.code === p.code) || (nm(b.name) && nm(p.name) && (nm(p.name).includes(nm(b.name)) || nm(b.name).includes(nm(p.name))));
   const ps = currentSite(), orphans = bs.filter(b => !S.sites.some(p => same(b, p)));
   const hit = FB.pick ? bs.find(b => b.id === FB.pick) : ps && bs.find(b => same(b, ps));
   const chips = orphans.length ? `<div class="subnav" style="margin:0 0 8px;flex-wrap:wrap"><span class="hint" style="align-self:center;margin-right:4px">현장 목록에 없는 보드 현장</span>${orphans.map(b => `<button class="chip" type="button" data-fbp="${esc(b.id)}" aria-pressed="${hit && hit.id === b.id}">${esc(b.name)}</button>`).join('')}</div>` : '';
   const bind = () => $('main').querySelectorAll('[data-fbp]').forEach(c => c.onclick = () => { FB.pick = c.dataset.fbp; renderBoardTab(); });
-  if (!hit) { $('main').innerHTML = `${chips}<div class="panel empty"><h3>이 현장은 현장재정 보드 자료가 없습니다</h3>좌측 상단에서 다른 현장을 고르세요.</div>`; bind(); return; }
+  if (!hit) { $('main').innerHTML = `${chips}<div class="panel empty"><h3>이 현장은 현장재정 보드 자료가 없습니다</h3>좌측 상단에서 다른 현장을 고르세요.</div>`; bind(); xb(); return; }
   try { localStorage.setItem('sfb-site', hit.id); } catch (e) {}
   fbFrame(fbDoc(FB.boardHtml, FB.board, '#tabs{display:none!important}'));
   if (chips) { $('main').insertAdjacentHTML('afterbegin', chips); bind(); window.dispatchEvent(new Event('resize')); }
+  xb();
+}
+async function xlOpen() {
+  const body = openSheet('실행내역서 연결', 'NAS ★실행내역서 · 열어서 읽기만', '<div class="loading">불러오는 중...</div>');
+  const man = n => Math.round((Number(n) || 0) / 10000).toLocaleString('ko-KR') + '만';
+  const draw = async () => {
+    let d;
+    try { d = await api({ action: 'fb_xl_list' }); } catch (e) { body.innerHTML = `<div class="panel empty">${esc(e.message)}</div>`; return; }
+    if (!document.body.contains(body)) return;
+    const cur = d.rows.filter(r => r.status !== '이전 파일'), old = k => d.rows.filter(r => r.key === k && r.status === '이전 파일').length;
+    cur.sort((a, b) => (!!a.code - !!b.code) || a.raw.localeCompare(b.raw));
+    const opt = r => `<option value="">연결 안 함</option>` + d.sites.map(s => `<option value="${esc(s.code)}" ${(r.code || r.suggest) === s.code ? 'selected' : ''}>${esc(s.code)} ${esc(s.name)}${!r.code && r.suggest === s.code ? ' (추천)' : ''}</option>`).join('');
+    const stc = st => st === '반영' ? 'var(--accent)' : /실패|연결 필요/.test(st) ? 'var(--amber)' : 'var(--muted)';
+    body.innerHTML = `<div class="notice">사무실 PC가 매일 아침과 [지금 읽기]를 누를 때 <b>${esc(d.root)}\\올해·작년</b> 폴더를 읽습니다. 현장마다 파일 이름 앞 날짜가 가장 최근인 파일 하나만 씁니다. 처음 한 번만 현장을 연결하면 다음부터 자동으로 반영됩니다.</div>
+      <div style="display:flex;gap:8px;align-items:center;margin:10px 0"><span class="hint">${d.info.at ? '마지막 읽기 ' + esc(d.info.at) : '아직 읽지 않음'}${d.info.req ? ' · 읽기 요청됨 (사무실 PC가 1~2분 안에 읽음)' : ''}</span><button class="btn sm" type="button" id="xlScan">지금 읽기</button></div>
+      ${cur.length ? cur.map(r => `<div class="card" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(r.raw)}</b><span style="color:${stc(r.status)};font-size:12px">${esc(r.status || '-')}${r.at ? ' · ' + esc(r.at.slice(5, 16)) : ''}</span></div>
+        <div class="hint" style="margin-top:2px">${esc(r.name)}${old(r.key) ? ` · 이전 파일 ${old(r.key)}개` : ''}</div>
+        ${r.site ? `<div class="hint">엑셀 현장명: ${esc(r.site)}</div>` : ''}
+        ${r.total ? `<div style="margin-top:4px">견적 <b>${man(r.total.est)}</b> · 실행 <b>${man(r.total.exe)}</b> · 공종 ${r.groups.length}개</div>` : ''}
+        ${r.error ? `<div style="color:var(--amber);font-size:12px;margin-top:4px">${esc(r.error)}</div>` : ''}
+        <div style="display:flex;gap:6px;margin-top:8px"><select data-xk="${esc(r.key)}" style="flex:1;min-width:0">${opt(r)}</select><button class="btn sm" type="button" data-xs="${esc(r.key)}">${r.code ? '바꾸기' : '연결'}</button></div>
+      </div>`).join('') : '<div class="panel empty">아직 읽은 파일이 없습니다. [지금 읽기]를 누르고 1~2분 뒤 다시 열어 보세요.</div>'}`;
+    $('xlScan').onclick = e => submitting(e.target, async () => { await api({ action: 'fb_xl_scan' }); toast('사무실 PC에 읽기를 요청했습니다'); draw(); });
+    body.querySelectorAll('[data-xs]').forEach(b => b.onclick = () => submitting(b, async () => {
+      const k = b.dataset.xs, code = body.querySelector(`[data-xk="${CSS.escape(k)}"]`).value;
+      const r = await api({ action: 'fb_xl_map', key: k, code });
+      toast(code ? (r.status === '반영' ? '연결하고 현장재정에 반영했습니다' : '연결했습니다. 파일을 읽으면 반영됩니다') : '연결을 풀었습니다');
+      FB.board = null; draw();
+      if (S.tab === 'board') renderBoardTab();
+    }));
+  };
+  draw();
 }
 async function renderEstTab() {
   if (!FB.estHtml) {
