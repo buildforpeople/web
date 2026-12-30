@@ -1369,7 +1369,7 @@
 <body>
 
 
-<script>const APP_VER = '4.4', APP_DATE = '2026.12.29';
+<script>const APP_VER = '4.5', APP_DATE = '2026.12.30';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1429,7 +1429,7 @@ function getToken() {
 }
 
 const API_READ = /^(me|dyk|ov_site|ov_all|rp_list|rp_get|sc_get|si_list|sb_list|dt_list|pf_get|st_get|fb_board|fb_done|es_bench|es_list|lb_data|ci_list|ci_signs|cm_list|cr_list|cr_all|cr_meta|cr_history|cx_list|cx_meta|cx_logs|ds_get|ds_meta|ca_list|iv_list|vw_list|oa_list|rp_sign_get|dc_list|cx_brief|dx_get|ev_list|ev_targets)$/;
-const API_FILE_READ = /^(ci_file|rp_photo|rp_photos|rp_daily|iv_photo|si_photo|sb_photo|dt_file|pf_file|ca_file|ca_files|cr_file|cx_file|cx_analyze|dc_view|sc_preview|dx_file|dx_ifc_get|cx_fu_draft|ov_home|cx_cal|cx_qt_list|cx_qt_logs)$/;
+const API_FILE_READ = /^(ci_file|rp_photo|rp_photos|rp_daily|iv_photo|si_photo|sb_photo|dt_file|pf_file|ca_file|ca_files|cr_file|cx_file|cx_analyze|dc_view|sc_preview|dx_file|dx_ifc_get|cx_fu_draft|ov_home|cx_cal|cx_qt_list|cx_qt_logs|cx_qt_src)$/;
 const AC = { mem: {}, flight: {}, pending: false, timer: null };
 function acKey(body) {
   const b = Object.assign({}, body); delete b.idToken;
@@ -10395,16 +10395,17 @@ function qtRender(o, r) {
   const md = v => v ? v.slice(5).replace('-', '/') : '';
   const tone = { '공유 중': 'var(--accent)', '기간 끝': 'var(--muted)', '닫힘': 'var(--muted)' };
   box.innerHTML = `<div style="display:flex;align-items:center"><h4 style="margin:0">견적서 공유</h4><button class="btn ghost" type="button" id="qtNew" style="margin-left:auto;padding:5px 12px">+ 견적서 공유</button></div>
-    <div class="hint" style="margin:4px 0 10px">PDF·엑셀 견적서를 건축주에게 링크로 보냅니다. 휴대폰 문자 인증 후 기간 안에만 열리고, 인쇄하면 이름·연락처가 워터마크로 찍힙니다.</div>
+    <div class="hint" style="margin:4px 0 10px">PDF·엑셀 견적서를 건축주에게 링크로 보냅니다. 휴대폰 문자 인증 후 기간 안에만 열리고, 이름·연락처 워터마크가 찍힌 보안 파일만 보여줍니다. 건축주는 PDF 받기(받을 때마다 고유 문서 번호)와 인쇄 1회를 할 수 있습니다.</div>
     <div id="qtForm"></div>
     ${r.items.length ? r.items.map(q => `<div class="qt-row" data-q="${esc(q.id)}">
       <div><b>${esc(q.fileName)}</b> <span class="tag" style="color:${tone[q.state]}">${esc(q.state)}</span></div>
-      <div class="hint">${esc(q.name)} · ${esc(q.phone)} · ${esc(md(q.expires))}까지 · 조회 ${q.views}회${q.lastView ? ' (최근 ' + esc(md(q.lastView.slice(0, 10))) + q.lastView.slice(10) + ')' : ''} · 인쇄 ${q.prints}회 · ${esc(q.createdBy)} ${esc(md(q.createdAt.slice(0, 10)))}</div>
+      <div class="hint">${esc(q.name)} · ${esc(q.phone)} · ${esc(md(q.expires))}까지 · 조회 ${q.views}회${q.lastView ? ' (최근 ' + esc(md(q.lastView.slice(0, 10))) + q.lastView.slice(10) + ')' : ''} · 인쇄 ${q.prints}/${q.printMax}회 · 다운로드 ${q.dls || 0}회 · ${esc(q.createdBy)} ${esc(md(q.createdAt.slice(0, 10)))}${q.wm ? '' : q.state === '공유 중' ? ' · <span style="color:var(--amber)">보안 파일 만드는 중</span>' : ''}</div>
       <div class="qt-act">
         <button class="btn ghost sm" type="button" data-qa="copy">링크 복사</button>
         ${q.state === '공유 중' && r.sms ? '<button class="btn ghost sm" type="button" data-qa="send">문자 보내기</button>' : ''}
         <button class="btn ghost sm" type="button" data-qa="exp">${q.state === '공유 중' ? '기간 변경' : '다시 열기'}</button>
         ${q.state === '공유 중' ? '<button class="btn danger ghost sm" type="button" data-qa="close">닫기</button>' : ''}
+        ${q.state === '공유 중' && q.prints >= q.printMax ? '<button class="btn ghost sm" type="button" data-qa="print">인쇄 1회 더 허용</button>' : ''}
         <button class="btn ghost sm" type="button" data-qa="log">기록</button>
       </div><div class="qt-more"></div></div>`).join('') : '<div class="hint">공유한 견적서가 없습니다.</div>'}`;
   const redo = d => { if (d && d.item) { const i = r.items.findIndex(x => x.id === d.item.id); if (i >= 0) r.items[i] = d.item; else r.items.unshift(d.item); } qtRender(o, r); };
@@ -10418,6 +10419,9 @@ function qtRender(o, r) {
       } else if (k === 'send') {
         if (!confirm(`${q.name}님(${q.phone})에게 견적서 링크 문자를 보낼까요?`)) return;
         submitting(b, async () => { const d = await api({ action: 'cx_qt_send', qid: q.id }); redo(d); toast('문자 발송 대기열에 넣었습니다'); });
+      } else if (k === 'print') {
+        if (!confirm(`${q.name}님이 견적서를 한 번 더 인쇄할 수 있게 할까요?`)) return;
+        submitting(b, async () => { const d = await api({ action: 'cx_qt_set', qid: q.id, morePrint: true }); redo(d); toast('인쇄를 1회 더 허용했습니다'); });
       } else if (k === 'close') {
         if (!confirm('이 견적서 공유를 지금 닫을까요? 건축주가 더 이상 열 수 없습니다.')) return;
         submitting(b, async () => { const d = await api({ action: 'cx_qt_set', qid: q.id, close: true }); redo(d); toast('공유를 닫았습니다'); });
@@ -10434,7 +10438,76 @@ function qtRender(o, r) {
         }).catch(e => { more.innerHTML = `<div class="hint">${esc(e.message)}</div>`; });
       }
     });
-  });
+  });  r.items.filter(q => !q.wm && q.state === '공유 중').forEach(q => qtBake(q, redo));
+}
+const QT_BAKE = new Set();
+const QT_FONT = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+function qtDiag(cv, text) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, fs = Math.round(W / 30);
+  g.save();
+  g.font = `600 ${fs}px ${QT_FONT}`;
+  g.fillStyle = 'rgba(40,40,40,0.11)';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.translate(W / 2, H / 2); g.rotate(-Math.PI / 6);
+  const tw = g.measureText(text).width + fs * 3, step = fs * 5.2, R = Math.hypot(W, H);
+  let row = 0;
+  for (let y = -R / 2; y <= R / 2; y += step, row++) for (let x = -R / 2 + (row % 2 ? tw / 2 : 0); x <= R / 2; x += tw) g.fillText(text, x, y);
+  g.restore();
+}
+const qtJpg = cv => new Promise((res, rej) => cv.toBlob(b => b ? b.arrayBuffer().then(x => res(new Uint8Array(x)), rej) : rej(new Error('이미지를 만들지 못했습니다')), 'image/jpeg', 0.88));
+async function qtPdf(list) {
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, ...xs) => { offs[n] = len; put(`${n} 0 obj\n`); xs.forEach(put); put('\nendobj\n'); };
+  put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  const n = list.length;
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Count ${n} /Kids [${list.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
+  for (let i = 0; i < n; i++) {
+    const p = list[i], im = await qtJpg(p.cv), pw = p.pw.toFixed(2), ph = p.ph.toFixed(2);
+    const c = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(3 + i * 3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${5 + i * 3} 0 R >> >> /Contents ${4 + i * 3} 0 R >>`);
+    obj(4 + i * 3, `<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    obj(5 + i * 3, `<< /Type /XObject /Subtype /Image /Width ${p.cv.width} /Height ${p.cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.length} >>\nstream\n`, im, '\nendstream');
+  }
+  const size = 3 + n * 3, x = len;
+  put(`xref\n0 ${size}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function qtBake(q, done) {
+  if (QT_BAKE.has(q.id)) return;
+  QT_BAKE.add(q.id);
+  try {
+    const src = await apiNet({ action: 'cx_qt_src', qid: q.id });
+    const PJ = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+    const pdfjs = await import(PJ + 'pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = PJ + 'pdf.worker.min.mjs';
+    const bin = atob(src.pdf), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const doc = await pdfjs.getDocument({ data: u8, isEvalSupported: false }).promise;
+    const d = String(q.phone).replace(/\D/g, ''), mask = d.length >= 10 ? d.slice(0, 3) + '-****-' + d.slice(-4) : '';
+    const text = `${q.name}  ${mask}  ${q.createdAt.slice(0, 10).replace(/-/g, '.')}`;
+    const list = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const pg = await doc.getPage(n);
+      const v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: Math.min(3, 1700 / v1.width) });
+      const cv = document.createElement('canvas');
+      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: g, viewport: vp }).promise;
+      qtDiag(cv, text);
+      list.push({ cv, pw: v1.width, ph: v1.height });
+    }
+    const blob = await qtPdf(list);
+    const data = await new Promise((res, rej) => { const x = new FileReader(); x.onload = () => res(String(x.result).split(',')[1]); x.onerror = rej; x.readAsDataURL(blob); });
+    const r = await api({ action: 'cx_qt_wm', qid: q.id, data, pages: list.length });
+    if (done) done(r);
+  } catch (e) {
+    QT_BAKE.delete(q.id);
+    console.error(e);
+  }
 }
 function qtForm(o, r, done) {
   const f = $('qtForm'); if (!f) return;

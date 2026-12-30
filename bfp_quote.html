@@ -31,10 +31,20 @@ h1{font-size:23px;margin:2px 0 14px;color:var(--ink)}
 .pages{max-width:980px;margin:0 auto;padding:16px 10px 60px}
 .pages canvas{display:block;width:100%;height:auto;margin:0 auto 14px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.35);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .loading{text-align:center;color:var(--muted);padding:40px}
+.bar .btn.ghost{margin:0;background:transparent;border:1px solid var(--line2);color:var(--ink)}
+.bar .btn:disabled{opacity:.5}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal .card{max-width:420px;width:100%;margin:0}
+.modal h3{margin:0 0 10px;color:var(--ink);font-size:18px}
+.modal p{margin:0 0 6px;font-size:15px;line-height:1.65}.modal p b{color:var(--amber)}
+.modal .row{display:flex;gap:10px;margin-top:16px}.modal .row .btn{margin:0}
+.pnote{display:none}
 @media print{
+  body.plock .pages{display:none!important}
+  body.plock .pnote{display:block!important;padding:80px 40px;text-align:center;color:#000;font-size:18px}
   @page{size:A4;margin:0}
   html,body{background:#fff}
-  #gate,.bar{display:none!important}
+  #gate,.bar,#modal{display:none!important}
   #view{display:block!important}
   .pages{padding:0;max-width:none}
   .pages canvas{width:100%;margin:0;box-shadow:none;page-break-after:always;break-after:page}
@@ -49,9 +59,11 @@ h1{font-size:23px;margin:2px 0 14px;color:var(--ink)}
   <div id="box" class="card"><div class="hint">불러오는 중...</div></div>
 </div>
 <div id="view">
-  <div class="bar"><div class="t"><b id="vTitle">견적서</b><span id="vSub"></span></div><button class="btn" type="button" id="vPrint">인쇄</button></div>
+  <div class="bar"><div class="t"><b id="vTitle">견적서</b><span id="vSub"></span></div><button class="btn ghost" type="button" id="vDl" disabled>PDF 받기</button><button class="btn" type="button" id="vPrint" disabled>인쇄</button></div>
   <div class="pages" id="pages"><div class="loading">견적서를 여는 중...</div></div>
+  <div class="pnote">이 견적서는 이미 인쇄하셨습니다.<br>다시 인쇄가 필요하시면 사람사는집 담당자에게 문의해 주세요.</div>
 </div>
+<div id="modal"></div>
 <script type="module">
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
@@ -60,12 +72,12 @@ const SK = 'bfp_qt_' + T;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const box = $('box');
-let INFO = null, WM = null, printed = false;
+let INFO = null, WM = null, DOC = null, PAGES = [], printLeft = 0, printing = false;
 
 async function call(body) {
   const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ t: T }, body)) });
   const d = await r.json();
-  if (!d.ok) { const e = new Error(d.error || '요청 실패'); e.reauth = d.reauth; e.closed = d.closed; throw e; }
+  if (!d.ok) { const e = new Error(d.error || '요청 실패'); e.reauth = d.reauth; e.closed = d.closed; e.printed = d.printed; throw e; }
   return d;
 }
 const md = v => { const [, m, d] = String(v).split('-').map(Number); return `${m}월 ${d}일`; };
@@ -124,13 +136,13 @@ async function verify() {
 }
 
 function stamp() { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; }
+const FONT = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
-function watermark(cv) {
+function diag(cv, text) {
   const g = cv.getContext('2d'), W = cv.width, H = cv.height;
-  const text = `${WM.name}  ${WM.phone}  ${stamp()}`;
   const fs = Math.round(W / 30);
   g.save();
-  g.font = `600 ${fs}px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+  g.font = `600 ${fs}px ${FONT}`;
   g.fillStyle = 'rgba(40,40,40,0.11)';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.translate(W / 2, H / 2); g.rotate(-Math.PI / 6);
@@ -140,12 +152,57 @@ function watermark(cv) {
     for (let x = -R / 2 + (row % 2 ? tw / 2 : 0); x <= R / 2; x += tw) g.fillText(text, x, y);
   }
   g.restore();
+}
+
+function foot(cv, text) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, s2 = Math.round(W / 70);
   g.save();
-  const s2 = Math.round(W / 70);
-  g.font = `${s2}px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
-  g.fillStyle = 'rgba(60,60,60,0.55)'; g.textAlign = 'center'; g.textBaseline = 'bottom';
-  g.fillText(`${WM.name} (${WM.phone}) 님 열람용 · ${stamp()} · 사람사는집종합건설 · 무단 복제·배포 금지`, W / 2, H - s2 * 0.8);
+  g.fillStyle = '#fff'; g.fillRect(0, H - s2 * 2.4, W, s2 * 2.4);
+  g.font = `600 ${s2}px ${FONT}`;
+  g.fillStyle = 'rgba(40,40,40,0.8)'; g.textAlign = 'center'; g.textBaseline = 'bottom';
+  g.fillText(text, W / 2, H - s2 * 0.8);
   g.restore();
+}
+
+function copyOf(base) {
+  const cv = document.createElement('canvas');
+  cv.width = base.width; cv.height = base.height;
+  cv.getContext('2d').drawImage(base, 0, 0);
+  return cv;
+}
+
+const jpg = cv => new Promise((res, rej) => cv.toBlob(b => b ? b.arrayBuffer().then(x => res(new Uint8Array(x)), rej) : rej(new Error('이미지를 만들지 못했습니다')), 'image/jpeg', 0.88));
+
+async function makePdf(list) {
+  const enc = new TextEncoder(), parts = [], offs = [];
+  let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, ...xs) => { offs[n] = len; put(`${n} 0 obj\n`); xs.forEach(put); put('\nendobj\n'); };
+  put('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  const n = list.length;
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Count ${n} /Kids [${list.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`);
+  for (let i = 0; i < n; i++) {
+    const p = list[i], im = await jpg(p.cv), pw = p.pw.toFixed(2), ph = p.ph.toFixed(2);
+    const c = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(3 + i * 3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${5 + i * 3} 0 R >> >> /Contents ${4 + i * 3} 0 R >>`);
+    obj(4 + i * 3, `<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    obj(5 + i * 3, `<< /Type /XObject /Subtype /Image /Width ${p.cv.width} /Height ${p.cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.length} >>\nstream\n`, im, '\nendstream');
+  }
+  const size = 3 + n * 3, x = len;
+  put(`xref\n0 ${size}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+const viewFoot = () => `${WM.name} 님 전용 · 제3자 제공 금지 · ${stamp()} 열람 · 사람사는집종합건설`;
+
+function setButtons() {
+  const p = $('vPrint'), dl = $('vDl');
+  dl.disabled = !PAGES.length;
+  p.disabled = !PAGES.length || printing;
+  p.textContent = printLeft > 0 ? '인쇄' : '인쇄 완료';
+  document.body.classList.toggle('plock', printLeft <= 0);
 }
 
 async function openDoc(s) {
@@ -158,12 +215,13 @@ async function openDoc(s) {
     gate(); $('err').textContent = e.message;
     return;
   }
-  WM = d.wm;
+  WM = d.wm; DOC = d; printLeft = d.printLeft == null ? 1 : d.printLeft;
   $('vTitle').textContent = d.title;
   $('vSub').textContent = `${WM.name}님 · ${md(d.expires)}까지 조회`;
   document.title = d.title + ' · 사람사는집';
   $('gate').style.display = 'none'; $('view').style.display = 'block';
   const pages = $('pages');
+  PAGES = []; setButtons();
   try {
     const pdfjs = await import(PDFJS + 'pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
@@ -176,27 +234,87 @@ async function openDoc(s) {
       const v1 = pg.getViewport({ scale: 1 });
       const scale = Math.min(3, 1700 / v1.width);
       const vp = pg.getViewport({ scale });
-      const cv = document.createElement('canvas');
-      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
-      cv.oncontextmenu = e => e.preventDefault();
-      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      const base = document.createElement('canvas');
+      base.width = Math.floor(vp.width); base.height = Math.floor(vp.height);
+      const g = base.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, base.width, base.height);
       await pg.render({ canvasContext: g, viewport: vp }).promise;
-      watermark(cv);
+      if (!d.baked) diag(base, `${WM.name}  ${WM.phone}  ${stamp()}`);
+      const cv = copyOf(base);
+      foot(cv, viewFoot());
+      cv.oncontextmenu = e => e.preventDefault();
       pages.appendChild(cv);
+      PAGES.push({ base, pw: v1.width, ph: v1.height });
     }
   } catch (e) {
     pages.innerHTML = `<div class="loading">견적서를 열지 못했습니다. 새로고침해 주세요.<br><span class="hint">${esc(e.message)}</span></div>`;
   }
+  setButtons();
 }
 
-function logPrint() {
-  if (printed) return; printed = true;
+function modal(html) { $('modal').innerHTML = `<div class="modal"><div class="card">${html}</div></div>`; return $('modal').firstChild; }
+function unmodal() { $('modal').innerHTML = ''; }
+
+function askDownload() {
+  const m = modal(`<h3>견적서 PDF 받기</h3>
+    <p>이 견적서는 <b>${esc(WM.name)} 님께만</b> 드리는 자료입니다.</p>
+    <p>파일마다 받으신 분의 <b>고유 문서 번호</b>가 들어 있어, 외부로 전달되면 어디서 나왔는지 확인할 수 있습니다. 다른 분께 전달하거나 공유하지 말아 주세요.</p>
+    <div class="err" id="mErr"></div>
+    <div class="row"><button class="btn ghost" type="button" id="mNo">취소</button><button class="btn" type="button" id="mOk">확인하고 받기</button></div>`);
+  m.querySelector('#mNo').onclick = unmodal;
+  const ok = m.querySelector('#mOk');
+  ok.onclick = async () => {
+    ok.disabled = true; ok.textContent = '파일 만드는 중...'; m.querySelector('#mErr').textContent = '';
+    try {
+      const s = sessionStorage.getItem(SK);
+      const r = await call({ action: 'qt_dl', s });
+      const list = PAGES.map(p => { const cv = copyOf(p.base); foot(cv, `${WM.name} 님 전용 · 제3자 제공 금지 · 고유 문서 번호 ${r.no}`); return { cv, pw: p.pw, ph: p.ph }; });
+      const blob = await makePdf(list);
+      const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `사람사는집_견적서_${WM.name}님_${day}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      unmodal();
+    } catch (e) {
+      if (e.reauth) { unmodal(); sessionStorage.removeItem(SK); gate(); $('err').textContent = e.message; return; }
+      m.querySelector('#mErr').textContent = e.message;
+      ok.disabled = false; ok.textContent = '확인하고 받기';
+    }
+  };
+}
+
+function printLocked() {
+  modal(`<h3>인쇄</h3><p>이 견적서는 이미 인쇄하셨습니다. 인쇄는 1회만 할 수 있습니다.</p><p>다시 인쇄가 필요하시면 사람사는집 담당자에게 문의해 주세요.</p>
+    <div class="row"><button class="btn" type="button" id="mOk">확인</button></div>`).querySelector('#mOk').onclick = unmodal;
+}
+
+async function doPrint() {
+  if (printLeft <= 0) { printLocked(); return; }
+  if (!confirm('인쇄는 1회만 할 수 있습니다. 프린터 연결을 확인하신 뒤 인쇄해 주세요.\n지금 인쇄할까요?')) return;
+  printing = true; setButtons();
+  try {
+    await call({ action: 'qt_print', s: sessionStorage.getItem(SK) });
+    printLeft = Math.max(0, printLeft - 1);
+    printing = 'button';
+    window.print();
+    setTimeout(() => { if (printing === 'button') { printing = false; setButtons(); } }, 60000);
+  } catch (e) {
+    if (e.printed) { printLeft = 0; printLocked(); }
+    else if (e.reauth) { sessionStorage.removeItem(SK); gate(); $('err').textContent = e.message; }
+    else alert(e.message);
+  } finally {
+    if (printing !== 'button') { printing = false; setButtons(); }
+  }
+}
+$('vPrint').onclick = doPrint;
+$('vDl').onclick = askDownload;
+window.addEventListener('beforeprint', () => {
+  if (printing === 'button' || printLeft <= 0 || !PAGES.length) return;
   const s = sessionStorage.getItem(SK);
   if (s) fetch(API_URL, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'qt_print', t: T, s }) }).catch(() => {});
-  setTimeout(() => { printed = false; }, 5000);
-}
-$('vPrint').onclick = () => { logPrint(); window.print(); };
-window.addEventListener('beforeprint', logPrint);
+  printLeft = Math.max(0, printLeft - 1);
+});
+window.addEventListener('afterprint', () => { printing = false; setButtons(); });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); });
 
 (async () => {
