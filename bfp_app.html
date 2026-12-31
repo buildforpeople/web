@@ -1369,7 +1369,7 @@
 <body>
 
 
-<script>const APP_VER = '4.6', APP_DATE = '2026.12.31';
+<script>const APP_VER = '4.7', APP_DATE = '2026.12.31';
 const API_URL = 'https://script.google.com/macros/s/AKfycbzc21WNSYNOg55Bc5W_lcUxMBmi4KN0JrkAMB84cvi6AbGf1Xsmy10MoTQz93BuxIdigA/exec';</script>
 
 <section class="login" id="loginView">
@@ -1562,14 +1562,15 @@ $('logoutBtn').onclick = () => {
 };
 
 function siteYear(c) { return /^\d{2}/.test(c || '') ? c.slice(0, 2) : '기타'; }
+function sitePickList() { return S.tab === 'site' && S.me && S.me.role === 'site' ? S.sites.filter(x => x.mine || x.sc) : S.sites; }
 function sitePickFill() {
-  const y = $('yearPick').value, list = S.sites.filter(x => siteYear(x.code) === y);
+  const y = $('yearPick').value, list = sitePickList().filter(x => siteYear(x.code) === y);
   $('sitePick').innerHTML = list.length
     ? list.map(x => `<option value="${esc(x.code)}">${esc(x.code)} ${esc(x.name)}${x.status === '시공중' ? '' : ' · ' + esc(x.status)}</option>`).join('')
     : '<option value="">볼 수 있는 현장이 없습니다</option>';
 }
 function sitePickSet(code) {
-  if (!S.sites.some(x => x.code === code)) return;
+  if (!sitePickList().some(x => x.code === code)) return;
   if ($('yearPick').value !== siteYear(code)) { $('yearPick').value = siteYear(code); sitePickFill(); }
   else if (![...$('sitePick').options].some(o => o.value === code)) sitePickFill();
   $('sitePick').value = code;
@@ -1631,6 +1632,12 @@ function selectTab(t) {
   $('tabs').querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   if ($('dxTree')) $('dxTree').hidden = t !== 'design';
   $('sitePickWrap').hidden = ['home', 'cx', 'all', 'detail', 'card', 'est', 'rev', 'inv', 'labor', 'fin', 'hcm', 'spec'].includes(t);
+  if (S.me && S.me.role === 'site' && S.sites.length) {
+    const l = sitePickList();
+    sitePickFill();
+    if (l[0] && !l.some(x => x.code === S.siteCode)) { sitePickSet(l[0].code); $('sitePick').onchange(); return; }
+    if (S.siteCode) sitePickSet(S.siteCode);
+  }
   renderTab();
 }
 
